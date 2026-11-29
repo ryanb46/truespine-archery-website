@@ -16,22 +16,31 @@ import {
   drawLengthFromSpan,
   saveProfile,
   spineFor,
-  weightRanges,
+  usesFor,
   type AgeGroup,
   type BowKind,
   type Discipline,
   type Experience,
   type FitProfile,
   type QuizAnswers,
-  type WeightRange,
+  type Venue,
 } from '@/lib/fit'
 import { usePageTitle } from '@/lib/usePageTitle'
 
 const screens = ['Your shooting', 'About you', 'Your measurements'] as const
 
-type Draft = Partial<Omit<QuizAnswers, 'drawLength'>> & {
+type Draft = Partial<Omit<QuizAnswers, 'drawLength' | 'drawWeight'>> & {
   lengthMode?: 'span' | 'known'
   lengthInput?: string
+  weightInput?: string
+  weightUnsure?: boolean
+}
+
+/** Turns the bow weight box into pounds, or null when it is empty or out of range. */
+function readDrawWeight(d: Draft): number | null {
+  const n = Number(d.weightInput)
+  if (!d.weightInput || Number.isNaN(n)) return null
+  return n >= 10 && n <= 90 ? Math.round(n) : null
 }
 
 /** Turns the draw length box into inches, or null when it is empty or out of range. */
@@ -50,10 +59,12 @@ export default function Quiz() {
   const set = (patch: Partial<Draft>) => setD((prev) => ({ ...prev, ...patch }))
 
   const drawLength = readDrawLength(d)
+  const drawWeight = readDrawWeight(d)
+  const noBow = d.bow === 'none'
   const ready = [
-    Boolean(d.discipline && d.bow),
+    Boolean(d.discipline && d.bow && (d.discipline !== 'target' || d.venue)),
     Boolean(d.experience && d.age),
-    Boolean(drawLength && d.weightRange),
+    Boolean(drawLength && (drawWeight || d.weightUnsure || noBow)),
   ]
 
   function next() {
@@ -63,7 +74,7 @@ export default function Quiz() {
       window.scrollTo({ top: 0, behavior: 'smooth' })
       return
     }
-    const answers = { ...d, drawLength } as QuizAnswers
+    const answers = { ...d, drawLength, drawWeight: d.weightUnsure || noBow ? null : drawWeight } as QuizAnswers
     const profile = buildProfile(answers)
     saveProfile(profile)
     setResult(profile)
@@ -115,7 +126,7 @@ export default function Quiz() {
             <OptionGroup<Discipline>
               label="1. What do you want to shoot?"
               value={d.discipline}
-              onChange={(v) => set({ discipline: v })}
+              onChange={(v) => set({ discipline: v, venue: v === 'target' ? d.venue : undefined })}
               choices={[
                 { value: 'target', label: 'Target', hint: 'Paper or foam targets at a range' },
                 { value: '3d', label: '3D', hint: 'Life-size foam animals on a course' },
@@ -123,6 +134,28 @@ export default function Quiz() {
                 { value: 'fun', label: 'Just for fun', hint: 'Backyard and casual shooting' },
               ]}
             />
+            {d.discipline === 'target' && (
+              <div className="bg-secondary space-y-2 rounded-lg p-4">
+                <Label htmlFor="venue" className="font-display text-primary text-lg font-bold">
+                  Indoor or outdoor?
+                </Label>
+                <p className="text-muted-foreground text-sm">
+                  Indoor spots at 18 m favor fat shafts that catch the line. Outdoor distances favor skinny shafts
+                  that beat the wind.
+                </p>
+                <select
+                  id="venue"
+                  value={d.venue ?? ''}
+                  onChange={(e) => set({ venue: (e.target.value || undefined) as Venue | undefined })}
+                  className="border-input bg-card focus-visible:ring-ring/50 h-12 w-full rounded-lg border-2 px-3 text-base font-semibold focus-visible:ring-[3px] focus-visible:outline-none"
+                >
+                  <option value="">Choose one</option>
+                  <option value="indoor">Indoor target (18 m spots, leagues)</option>
+                  <option value="outdoor">Outdoor target (field, 30 to 70 m)</option>
+                  <option value="both">Both, one setup for the whole year</option>
+                </select>
+              </div>
+            )}
             <OptionGroup<BowKind>
               label="2. What bow do you have?"
               value={d.bow}
@@ -224,14 +257,49 @@ export default function Quiz() {
               )}
             </div>
 
-            <OptionGroup<WeightRange>
-              label="6. How heavy is your bow?"
-              help="Draw weight is how hard the bow is to pull back, in pounds. It's usually printed on the lower limb. It's the biggest factor in picking the right spine."
-              value={d.weightRange}
-              onChange={(v) => set({ weightRange: v })}
-              columns={3}
-              choices={weightRanges.map((w) => ({ value: w.value, label: w.label }))}
-            />
+            {noBow ? (
+              <p className="bg-secondary rounded-lg p-4 text-sm">
+                <span className="font-semibold">6. Bow weight: </span>
+                you don't have a bow yet, so we'll recommend a safe starting draw weight.
+              </p>
+            ) : (
+              <div className="space-y-3">
+                <Label htmlFor="weight" className="font-display text-primary text-lg font-bold">
+                  6. How heavy is your bow?
+                </Label>
+                <p className="text-muted-foreground text-sm">
+                  Draw weight is how hard the bow is to pull back, in pounds. It's usually printed on the lower limb.
+                  On a compound, use the peak weight. It's the biggest factor in picking the right spine.
+                </p>
+                <div className="flex items-center gap-3">
+                  <Input
+                    id="weight"
+                    type="number"
+                    inputMode="numeric"
+                    min={10}
+                    max={90}
+                    placeholder="For example 60"
+                    disabled={d.weightUnsure}
+                    value={d.weightInput ?? ''}
+                    onChange={(e) => set({ weightInput: e.target.value })}
+                    className="max-w-40"
+                  />
+                  <span className="font-semibold">lb</span>
+                </div>
+                {d.weightInput && !drawWeight && !d.weightUnsure && (
+                  <p className="text-destructive text-sm">Enter a draw weight between 10 and 90 pounds.</p>
+                )}
+                <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm">
+                  <input
+                    type="checkbox"
+                    className="accent-primary size-5"
+                    checked={Boolean(d.weightUnsure)}
+                    onChange={(e) => set({ weightUnsure: e.target.checked })}
+                  />
+                  I'm not sure. Recommend a starting weight for me.
+                </label>
+              </div>
+            )}
           </>
         )}
       </div>
@@ -270,15 +338,17 @@ function Results({ profile, hadBow, onRestart }: { profile: FitProfile; hadBow: 
     {
       label: hadBow ? 'Your draw weight' : 'Recommended draw weight',
       value: `About ${profile.drawWeight} lb`,
-      note: hadBow ? 'From the range you picked' : 'A safe starting weight you can build on',
+      note: hadBow ? 'The weight you entered' : 'A safe starting weight you can build on',
     },
     {
       label: 'Arrow length',
       value: `${profile.arrowLength} in`,
       note:
-        profile.bow === 'compound'
-          ? 'About an inch under your draw length, since the rest sits behind the riser'
-          : 'About your draw length, so the point clears the riser',
+        profile.bow !== 'compound'
+          ? 'About your draw length, so the point clears the riser'
+          : profile.arrowLength >= profile.drawLength
+            ? 'Indoor length: longer, so the arrow sits back on a blade rest'
+            : 'About an inch under your draw length, since the rest sits behind the riser',
     },
     {
       label: 'Starting arrow spine',
@@ -326,8 +396,10 @@ function Results({ profile, hadBow, onRestart }: { profile: FitProfile; hadBow: 
 
       <h2 className="text-primary mt-12 text-2xl font-extrabold">Real arrows that fit you</h2>
       <p className="text-muted-foreground mt-2 max-w-2xl">
-        Sized the way Easton's charts work, for a {profile.drawWeight} lb {bowLabels[profile.bow].toLowerCase()} and{' '}
-        {profile.arrowLength} in arrows. Fat indoor shafts are sized for the heavy points they shoot.
+        Sized the way Easton's charts work, for a {profile.drawWeight} lb {bowLabels[profile.bow].toLowerCase()},{' '}
+        {profile.arrowLength} in arrows{profile.venue ? `, ${venueLabels[profile.venue]}` : ''}
+        {profile.level ? ` and ${profile.level === 'beginner' ? 'a newer archer' : `an ${profile.level} archer`}` : ''}.
+        Fat indoor shafts are sized for the heavy points they shoot.
       </p>
       <RealArrows profile={profile} />
 
@@ -341,8 +413,18 @@ function Results({ profile, hadBow, onRestart }: { profile: FitProfile; hadBow: 
   )
 }
 
+const venueLabels: Record<Venue, string> = {
+  indoor: 'shooting indoors',
+  outdoor: 'shooting outdoors',
+  both: 'shooting indoors and out',
+}
+
 function RealArrows({ profile }: { profile: FitProfile }) {
-  const picks = recommendArrows(profile, profile.discipline, spineFor)
+  const picks = recommendArrows(
+    profile,
+    { uses: usesFor(profile.discipline, profile.venue), level: profile.level },
+    spineFor,
+  )
   if (picks.length === 0) {
     return (
       <p className="bg-secondary mt-6 rounded-lg p-4 text-sm">
@@ -366,6 +448,7 @@ function RealArrows({ profile }: { profile: FitProfile }) {
               <div className="flex flex-wrap items-center gap-2">
                 {i === 0 && <Badge variant="accent">Closest fit</Badge>}
                 <Badge variant="secondary">{model.material}</Badge>
+                {model.fat && <Badge variant="outline">Fat indoor shaft</Badge>}
                 {fit === 'close' && <Badge variant="outline">Close spine</Badge>}
               </div>
               <p className="font-display text-primary group-hover:text-highlight mt-3 text-lg font-bold transition-colors">
