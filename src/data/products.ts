@@ -244,7 +244,7 @@ function arrowProduct(m: ArrowModel): Product {
     summary: m.blurb,
     price: m.price,
     unit: m.unit,
-    highlight: m.material === 'Aluminum' ? 'Aluminum' : m.material === 'Carbon-aluminum' ? 'Carbon-aluminum' : undefined,
+    highlight: m.fat ? 'Indoor fat shaft' : m.material === 'Carbon' ? undefined : m.material,
     options: [
       {
         name: m.material === 'Aluminum' ? 'Size' : 'Spine',

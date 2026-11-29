@@ -5,26 +5,21 @@ export type Discipline = 'target' | '3d' | 'hunting' | 'fun'
 export type BowKind = 'recurve' | 'compound' | 'traditional' | 'none'
 export type Experience = 'new' | 'under-1' | '1-3' | '3-plus'
 export type AgeGroup = 'youth' | 'teen' | 'adult'
-/** The quiz's bow draw weight ranges, in pounds. */
-export type WeightRange = 'under-25' | '25-35' | '35-45' | '45-55' | '55-65' | '65-plus' | 'unsure'
-
-export const weightRanges: { value: WeightRange; label: string; mid: number }[] = [
-  { value: 'under-25', label: 'Under 25 lb', mid: 20 },
-  { value: '25-35', label: '25 to 35 lb', mid: 30 },
-  { value: '35-45', label: '35 to 45 lb', mid: 40 },
-  { value: '45-55', label: '45 to 55 lb', mid: 50 },
-  { value: '55-65', label: '55 to 65 lb', mid: 60 },
-  { value: '65-plus', label: '65 lb or more', mid: 70 },
-  { value: 'unsure', label: 'Not sure, or no bow yet', mid: 0 },
-]
+/** Where a target archer shoots: indoor 18 m spots, outdoor distances, or both. */
+export type Venue = 'indoor' | 'outdoor' | 'both'
+export type Level = 'beginner' | 'intermediate' | 'advanced'
+export type ArrowUse = 'outdoor' | 'indoor' | '3d' | 'hunting'
 
 export type QuizAnswers = {
   discipline: Discipline
+  /** Only asked when the discipline is target. */
+  venue?: Venue
   bow: BowKind
   experience: Experience
   age: AgeGroup
   drawLength: number
-  weightRange: WeightRange
+  /** Peak draw weight in pounds, or null when they don't know or have no bow yet. */
+  drawWeight: number | null
 }
 
 /** The saved fit that the Arrow Builder reads. */
@@ -36,6 +31,20 @@ export type FitProfile = {
   pointWeight: number
   spine: number
   discipline: Discipline
+  venue?: Venue
+  level?: Level
+}
+
+export function levelFor(e: Experience): Level {
+  return e === '3-plus' ? 'advanced' : e === '1-3' ? 'intermediate' : 'beginner'
+}
+
+/** Which kinds of arrows suit this kind of shooting. */
+export function usesFor(discipline: Discipline, venue?: Venue): ArrowUse[] {
+  if (discipline === 'target') return venue === 'indoor' ? ['indoor'] : venue === 'outdoor' ? ['outdoor'] : ['indoor', 'outdoor']
+  if (discipline === '3d') return ['3d']
+  if (discipline === 'hunting') return ['hunting']
+  return ['outdoor']
 }
 
 /** Draw length from arm span: fingertip to fingertip in inches, divided by 2.5, to the nearest half inch. */
@@ -45,11 +54,18 @@ export function drawLengthFromSpan(spanInches: number) {
 
 /**
  * Arrow length, measured like Easton does: from the throat of the nock to the end of the shaft.
- * On a compound the rest sits behind the riser, so arrows are cut about an inch shorter than the draw length.
- * On a recurve or longbow the arrow rests on the shelf, so it stays about the draw length to clear the riser.
+ * - Compound: the rest sits behind the riser, so arrows are cut about an inch under the draw length.
+ * - Compound indoors, for archers past their first year: about an inch longer than that, so the arrow
+ *   sits back on a blade rest and there is room to tune with heavy points.
+ * - Recurve or longbow: the arrow rests on the shelf, so it stays about the draw length to clear the riser.
  */
-export function arrowLengthFor(drawLength: number, bow: FitProfile['bow']) {
-  const length = bow === 'compound' ? drawLength - 1 : drawLength
+export function arrowLengthFor(
+  drawLength: number,
+  bow: FitProfile['bow'],
+  opts: { indoor?: boolean; level?: Level } = {},
+) {
+  const longIndoor = bow === 'compound' && opts.indoor && opts.level && opts.level !== 'beginner'
+  const length = bow === 'compound' && !longIndoor ? drawLength - 1 : drawLength
   return Math.round(length * 2) / 2
 }
 
@@ -126,9 +142,10 @@ export function spineFor(s: SpineSetup) {
 
 export function buildProfile(a: QuizAnswers): FitProfile {
   const bow = recommendedBow(a)
-  const range = weightRanges.find((w) => w.value === a.weightRange)
-  const drawWeight = range && range.mid > 0 ? range.mid : suggestedDrawWeight(a, bow)
-  const arrowLength = arrowLengthFor(a.drawLength, bow)
+  const drawWeight = a.drawWeight && a.bow !== 'none' ? a.drawWeight : suggestedDrawWeight(a, bow)
+  const level = levelFor(a.experience)
+  const venue = a.discipline === 'target' ? (a.venue ?? 'both') : undefined
+  const arrowLength = arrowLengthFor(a.drawLength, bow, { indoor: venue === 'indoor', level })
   const pointWeight = a.discipline === 'hunting' ? 125 : 100
   return {
     bow,
@@ -138,6 +155,8 @@ export function buildProfile(a: QuizAnswers): FitProfile {
     pointWeight,
     spine: spineFor({ bow, drawWeight, arrowLength, pointWeight }),
     discipline: a.discipline,
+    venue,
+    level,
   }
 }
 

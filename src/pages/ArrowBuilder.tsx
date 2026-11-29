@@ -14,7 +14,7 @@ import {
   sizeLabel,
   type Pick,
 } from '@/data/arrows'
-import { loadProfile, spineFor, type FitProfile } from '@/lib/fit'
+import { loadProfile, spineFor, usesFor, type ArrowUse, type FitProfile } from '@/lib/fit'
 import { usePageTitle } from '@/lib/usePageTitle'
 import { cn } from '@/lib/utils'
 
@@ -41,7 +41,8 @@ const pointWeights = ['70', '85', '100', '125', '150', '200', '250'] as const
 type PointId = (typeof pointWeights)[number]
 
 function initial(fit: FitProfile | null) {
-  const pick = fit ? recommendArrows(fit, fit.discipline, spineFor)[0] : undefined
+  const uses = fit ? usesFor(fit.discipline, fit.venue) : (['outdoor'] as ArrowUse[])
+  const pick = fit ? recommendArrows(fit, { uses, level: fit.level }, spineFor)[0] : undefined
   const point = pick ? pick.point : (fit?.pointWeight ?? 100)
   return {
     bow: fit?.bow ?? 'recurve',
@@ -49,6 +50,7 @@ function initial(fit: FitProfile | null) {
     arrowLength: fit?.arrowLength ?? 28,
     point: (pointWeights.includes(String(point) as PointId) ? String(point) : '100') as PointId,
     shaft: pick?.model.id ?? 'easton-avance',
+    shooting: uses[0],
     front: 0,
     fletch: 'vanes2' as FletchId,
     cock: 'gold' as ColorId,
@@ -84,7 +86,7 @@ export default function ArrowBuilder() {
   // Shafts made for this bow, rated with the points they are usually shot with. Shafts that fit come first.
   const rank = { fits: 0, close: 1, off: 2 }
   const listed = arrowModels
-    .filter((m) => m.bows.includes(b.bow) || m.id === shaft.id)
+    .filter((m) => (m.bows.includes(b.bow) && m.use.includes(b.shooting)) || m.id === shaft.id)
     .map((m) => (m.id === shaft.id ? { model: m, spine, point: Number(b.point), ...match } : rate(m, setup, spineFor)))
     .sort((x, y) => rank[x.fit] - rank[y.fit])
 
@@ -120,6 +122,19 @@ export default function ArrowBuilder() {
           {/* Step 1 */}
           <div className="bg-card space-y-6 rounded-xl border p-5 shadow-sm sm:p-6">
             <h2 className="text-primary text-xl font-extrabold">1. Your bow</h2>
+            <OptionGroup<ArrowUse>
+              label="What you shoot"
+              help="Indoor spots favor fat shafts; outdoor distances favor skinny ones."
+              columns={4}
+              value={b.shooting}
+              onChange={(v) => set({ shooting: v })}
+              choices={[
+                { value: 'outdoor', label: 'Outdoor target' },
+                { value: 'indoor', label: 'Indoor target' },
+                { value: '3d', label: '3D' },
+                { value: 'hunting', label: 'Hunting' },
+              ]}
+            />
             <OptionGroup
               label="Bow type"
               columns={3}
@@ -147,13 +162,15 @@ export default function ArrowBuilder() {
               label="Arrow length"
               unit="in"
               min={24}
-              max={33}
+              max={34}
               step={0.5}
               value={b.arrowLength}
               onChange={(v) => set({ arrowLength: v })}
               help={
                 b.bow === 'compound'
-                  ? 'Nock to end of shaft. On a compound, about an inch under your draw length, since the rest sits behind the riser.'
+                  ? b.shooting === 'indoor'
+                    ? 'Nock to end of shaft. Indoors, about your draw length, so the arrow sits back on a blade rest.'
+                    : 'Nock to end of shaft. On a compound, about an inch under your draw length, since the rest sits behind the riser.'
                   : 'Nock to end of shaft. On a recurve, about your draw length, so the point clears the riser.'
               }
             />
@@ -383,8 +400,21 @@ function Slider({
         <Label htmlFor={id} className="font-display text-primary text-lg font-bold">
           {label}
         </Label>
-        <span className="font-display text-2xl font-extrabold">
-          {value} <span className="text-muted-foreground text-base font-semibold">{unit}</span>
+        <span className="flex items-baseline gap-1">
+          <input
+            type="number"
+            aria-label={`${label} in ${unit}`}
+            min={min}
+            max={max}
+            step={step}
+            value={value}
+            onChange={(e) => {
+              const n = Number(e.target.value)
+              if (!Number.isNaN(n)) onChange(Math.min(max, Math.max(min, n)))
+            }}
+            className="font-display border-input bg-card focus-visible:ring-ring/50 h-11 w-20 rounded-lg border-2 px-2 text-right text-xl font-extrabold focus-visible:ring-[3px] focus-visible:outline-none"
+          />
+          <span className="text-muted-foreground text-base font-semibold">{unit}</span>
         </span>
       </div>
       <input
