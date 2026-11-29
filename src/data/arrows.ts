@@ -3,7 +3,9 @@
 // TrueSpine is a class project and is not affiliated with Easton or Carbon Express.
 
 export type ArrowMaterial = 'Aluminum' | 'Carbon' | 'Carbon-aluminum'
-export type ArrowUse = 'target' | 'hunting'
+/** Indoor means fat target shafts for 18 m spot shooting, which cut bigger holes to catch the line. */
+export type ArrowUse = 'target' | 'indoor' | 'hunting'
+export type BowFit = 'recurve' | 'compound' | 'traditional'
 
 export type ArrowSize = {
   /** The size printed on the shaft, for example "600" or, for aluminum, "1716". */
@@ -24,6 +26,13 @@ export type ArrowModel = {
   name: string
   material: ArrowMaterial
   use: ArrowUse[]
+  /** The bows this arrow is usually shot from. */
+  bows: BowFit[]
+  /**
+   * Point weight most archers run on this shaft, when it differs from the usual 100 gr.
+   * Fat indoor shafts carry heavy points, which is why they come in stiff spines.
+   */
+  defaultPoint?: number
   /** Ready-to-shoot (fletched) arrows or bare shafts. */
   form: 'Shafts' | 'Arrows'
   blurb: string
@@ -45,6 +54,7 @@ export const arrowModels: ArrowModel[] = [
     name: 'XX75 Jazz',
     material: 'Aluminum',
     use: ['target'],
+    bows: ['recurve', 'traditional'],
     form: 'Shafts',
     blurb: 'Tough, low-cost aluminum. The classic first arrow for youth, camps and new recurve archers.',
     sizes: [
@@ -70,6 +80,7 @@ export const arrowModels: ArrowModel[] = [
     name: 'Vector',
     material: 'Carbon',
     use: ['target'],
+    bows: ['recurve', 'traditional'],
     form: 'Shafts',
     blurb: 'All-carbon 4MM shaft built for light recurves. The step up from aluminum.',
     sizes: [
@@ -95,6 +106,7 @@ export const arrowModels: ArrowModel[] = [
     name: 'Vector ready-to-shoot',
     material: 'Carbon',
     use: ['target'],
+    bows: ['recurve', 'traditional'],
     form: 'Arrows',
     blurb: 'Vector arrows cut to length with nocks, 70 gr points and feathers or vanes installed.',
     sizes: [
@@ -117,6 +129,7 @@ export const arrowModels: ArrowModel[] = [
     name: 'Avance',
     material: 'Carbon',
     use: ['target'],
+    bows: ['recurve', 'compound'],
     form: 'Shafts',
     blurb: 'Competition-grade 4MM carbon in 16 sizes, from beginner recurves to Olympic-style setups.',
     sizes: [
@@ -150,6 +163,7 @@ export const arrowModels: ArrowModel[] = [
     name: 'X10',
     material: 'Carbon-aluminum',
     use: ['target'],
+    bows: ['recurve'],
     form: 'Shafts',
     blurb: 'Carbon bonded to an aluminum core and barreled for less wind drift. The Olympic arrow.',
     sizes: [
@@ -181,6 +195,7 @@ export const arrowModels: ArrowModel[] = [
     name: '4MM Axis Long Range',
     material: 'Carbon',
     use: ['hunting', 'target'],
+    bows: ['compound'],
     form: 'Shafts',
     blurb: 'Skinny, heavy hunting shaft that buries deep and drifts less at long range.',
     sizes: [
@@ -206,6 +221,7 @@ export const arrowModels: ArrowModel[] = [
     name: '6.5mm Bowhunter',
     material: 'Carbon',
     use: ['hunting'],
+    bows: ['compound', 'recurve', 'traditional'],
     form: 'Shafts',
     blurb: 'Standard-diameter hunting carbon that works with almost any insert and broadhead.',
     sizes: [
@@ -231,6 +247,7 @@ export const arrowModels: ArrowModel[] = [
     name: 'Maxima Red 4mm',
     material: 'Carbon',
     use: ['hunting'],
+    bows: ['compound'],
     form: 'Shafts',
     blurb: 'Small-diameter hunting shaft with an outsert front end for tough penetration.',
     sizes: [
@@ -251,6 +268,7 @@ export const arrowModels: ArrowModel[] = [
     name: 'Adrenaline FPS',
     material: 'Carbon',
     use: ['hunting'],
+    bows: ['compound', 'recurve'],
     form: 'Arrows',
     blurb: 'Budget-friendly fletched hunting arrows with 2 in vanes, spine and weight sorted.',
     sizes: [
@@ -263,6 +281,109 @@ export const arrowModels: ArrowModel[] = [
     price: 50,
     unit: '6-pack',
     source: 'https://www.cabelas.ca/product/157289/carbon-express-adrenaline-fps-arrows-6-pack',
+  },
+  {
+    id: 'easton-x23',
+    brand: 'Easton',
+    name: 'X23',
+    material: 'Aluminum',
+    use: ['indoor'],
+    bows: ['recurve', 'compound'],
+    defaultPoint: 200,
+    form: 'Shafts',
+    blurb: 'The classic fat aluminum indoor shaft. Cuts a big hole to catch the higher scoring line.',
+    sizes: [
+      { size: '2312', spine: 423, gpi: 9.5, od: 0.363 },
+      { size: '2314', spine: 391, gpi: 10.8, od: 0.357 },
+      { size: '2315', spine: 342, gpi: 11.8, od: 0.365 },
+      { size: '2318', spine: 300, gpi: 13.7, od: 0.365 },
+    ],
+    frontEnds: [{ label: 'Screw-in target point and insert (sold separately)', grains: 0, extra: 0 }],
+    points: 'Heavy screw-in target points, often 150 to 250 gr indoors',
+    straightness: '±.001 in, 7178 alloy',
+    price: 180,
+    unit: 'a dozen',
+    source: 'https://eastonarchery.com/arrows_/legendary-x23/',
+  },
+  {
+    id: 'easton-x27',
+    brand: 'Easton',
+    name: 'X27',
+    material: 'Aluminum',
+    use: ['indoor'],
+    bows: ['compound'],
+    defaultPoint: 250,
+    form: 'Shafts',
+    blurb: 'The biggest legal indoor diameter. Built for compound archers shooting 18 m spots.',
+    sizes: [{ size: '2712', spine: 260, gpi: 11.3, od: 0.42 }],
+    frontEnds: [{ label: 'Screw-in target point and insert (sold separately)', grains: 0, extra: 0 }],
+    points: 'Heavy screw-in target points, often 200 to 300 gr indoors',
+    straightness: '±.001 in, 7178 alloy',
+    price: 199,
+    unit: 'a dozen',
+    source: 'https://eastonarchery.com/arrows_/x27/',
+  },
+  {
+    id: 'easton-superdrive-19',
+    brand: 'Easton',
+    name: 'Superdrive 19',
+    material: 'Carbon',
+    use: ['target', 'indoor'],
+    bows: ['compound'],
+    defaultPoint: 150,
+    form: 'Shafts',
+    blurb: 'Mid-size carbon for 3D and indoor. Wide enough to catch lines, light enough for distance.',
+    sizes: [
+      { size: '330', spine: 330, gpi: 8.3, od: 0.281 },
+      { size: '380', spine: 380, gpi: 7.8, od: 0.278 },
+      { size: '460', spine: 460, gpi: 6.9, od: 0.273 },
+    ],
+    frontEnds: [{ label: 'Adjustable stainless point, 90 gr base', grains: 0, extra: 0 }],
+    points: 'Adjustable stainless points, 90 gr base up to 200 gr',
+    straightness: '±0.5 gr weight sorted',
+    price: 160,
+    unit: 'a dozen',
+    source: 'https://eastonarchery.com/arrows_/superdrive-19/',
+  },
+  {
+    id: 'easton-superdrive-23',
+    brand: 'Easton',
+    name: 'Superdrive 23',
+    material: 'Carbon',
+    use: ['indoor'],
+    bows: ['compound', 'recurve'],
+    defaultPoint: 200,
+    form: 'Shafts',
+    blurb: 'Fat, light carbon for indoor spots. Flies flatter than aluminum at the same diameter.',
+    sizes: [
+      { size: '325', spine: 325, gpi: 7.4, od: 0.361 },
+      { size: '375', spine: 375, gpi: 6.9, od: 0.359 },
+      { size: '475', spine: 475, gpi: 6.4, od: 0.356 },
+    ],
+    frontEnds: [{ label: 'Weight-adjustable point (sold separately)', grains: 0, extra: 0 }],
+    points: 'Weight-adjustable target points',
+    straightness: 'Not listed',
+    price: 170,
+    unit: 'a dozen',
+    source: 'https://eastonarchery.com/target/superdrive-23/',
+  },
+  {
+    id: 'easton-superdrive-27',
+    brand: 'Easton',
+    name: 'Superdrive 27',
+    material: 'Carbon',
+    use: ['indoor'],
+    bows: ['compound'],
+    defaultPoint: 250,
+    form: 'Shafts',
+    blurb: 'Maximum-diameter carbon for indoor compound. Same size hole as an X27, lighter shaft.',
+    sizes: [{ size: '280', spine: 280, gpi: 9.0, od: 0.42 }],
+    frontEnds: [{ label: 'Point and bushing (sold separately)', grains: 0, extra: 0 }],
+    points: 'Heavy target points, sold separately',
+    straightness: '±.001 in, ±1 gr',
+    price: 210,
+    unit: 'a dozen',
+    source: 'https://eastonarchery.com/target/superdrive-27/',
   },
 ]
 
@@ -299,13 +420,60 @@ export function perArrow(m: ArrowModel) {
   return m.price / (m.unit === '6-pack' ? 6 : 12)
 }
 
-/** Real models that come in the right spine for this setup, cheapest first. */
-export function recommendArrows(spine: number, discipline: 'target' | '3d' | 'hunting' | 'fun', limit = 3) {
-  const uses: ArrowUse[] = discipline === 'hunting' ? ['hunting'] : discipline === '3d' ? ['target', 'hunting'] : ['target']
-  return arrowModels
-    .filter((m) => m.use.some((u) => uses.includes(u)))
-    .map((m) => ({ model: m, ...bestSize(m, spine) }))
+export type Setup = {
+  bow: BowFit
+  drawWeight: number
+  arrowLength: number
+  pointWeight: number
+}
+
+export type Pick = SizeMatch & { model: ArrowModel; spine: number; point: number }
+
+/**
+ * Rates one model for a setup. Fat indoor shafts are rated with the heavy points they are shot with,
+ * because a heavy point makes the arrow act weaker (Easton: about 3 lb of bow weight per 25 gr).
+ */
+export function rate(m: ArrowModel, s: Setup, spineFor: (s: Setup) => number, useDefaultPoint = true): Pick {
+  const point = useDefaultPoint && m.defaultPoint ? m.defaultPoint : s.pointWeight
+  const spine = spineFor({ ...s, pointWeight: point })
+  return { model: m, spine, point, ...bestSize(m, spine) }
+}
+
+const usesFor = {
+  target: ['target', 'indoor'],
+  fun: ['target'],
+  '3d': ['target', 'hunting'],
+  hunting: ['hunting'],
+} as const satisfies Record<string, ArrowUse[]>
+
+/**
+ * Real models that come in the right spine for this setup and are made for this bow and kind of shooting.
+ * Closest spine first, with at most one model per material and shaft style so the picks show real choices.
+ */
+export function recommendArrows(
+  s: Setup,
+  discipline: keyof typeof usesFor,
+  spineFor: (s: Setup) => number,
+  limit = 4,
+): Pick[] {
+  const uses: readonly ArrowUse[] = usesFor[discipline]
+  const ranked = arrowModels
+    .filter((m) => m.bows.includes(s.bow) && m.use.some((u) => uses.includes(u)))
+    .map((m) => rate(m, s, spineFor))
     .filter((r) => r.fit !== 'off')
-    .sort((a, b) => (a.fit === b.fit ? perArrow(a.model) - perArrow(b.model) : a.fit === 'fits' ? -1 : 1))
-    .slice(0, limit)
+    .sort((a, b) => gapOf(a) - gapOf(b) || perArrow(a.model) - perArrow(b.model))
+  const picks: Pick[] = []
+  const seen = new Set<string>()
+  for (const r of ranked) {
+    const style = `${r.model.material}-${r.model.use.includes('indoor') && !r.model.use.includes('target') ? 'fat' : 'std'}`
+    if (seen.has(style)) continue
+    seen.add(style)
+    picks.push(r)
+  }
+  for (const r of ranked) if (!picks.includes(r)) picks.push(r)
+  return picks.slice(0, limit)
+}
+
+function gapOf(r: Pick) {
+  return Math.abs(Math.log(r.size.spine / r.spine))
 }

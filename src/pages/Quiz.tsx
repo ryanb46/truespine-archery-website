@@ -15,6 +15,7 @@ import {
   buildProfile,
   drawLengthFromSpan,
   saveProfile,
+  spineFor,
   weightRanges,
   type AgeGroup,
   type BowKind,
@@ -271,7 +272,14 @@ function Results({ profile, hadBow, onRestart }: { profile: FitProfile; hadBow: 
       value: `About ${profile.drawWeight} lb`,
       note: hadBow ? 'From the range you picked' : 'A safe starting weight you can build on',
     },
-    { label: 'Arrow length', value: `${profile.arrowLength} in`, note: 'About an inch past your draw length' },
+    {
+      label: 'Arrow length',
+      value: `${profile.arrowLength} in`,
+      note:
+        profile.bow === 'compound'
+          ? 'About an inch under your draw length, since the rest sits behind the riser'
+          : 'About your draw length, so the point clears the riser',
+    },
     {
       label: 'Starting arrow spine',
       value: String(profile.spine),
@@ -318,8 +326,8 @@ function Results({ profile, hadBow, onRestart }: { profile: FitProfile; hadBow: 
 
       <h2 className="text-primary mt-12 text-2xl font-extrabold">Real arrows that fit you</h2>
       <p className="text-muted-foreground mt-2 max-w-2xl">
-        Models that come in a {profile.spine} spine (or very close) for a {profile.drawWeight} lb bow and{' '}
-        {profile.arrowLength} in arrows.
+        Sized the way Easton's charts work, for a {profile.drawWeight} lb {bowLabels[profile.bow].toLowerCase()} and{' '}
+        {profile.arrowLength} in arrows. Fat indoor shafts are sized for the heavy points they shoot.
       </p>
       <RealArrows profile={profile} />
 
@@ -334,7 +342,7 @@ function Results({ profile, hadBow, onRestart }: { profile: FitProfile; hadBow: 
 }
 
 function RealArrows({ profile }: { profile: FitProfile }) {
-  const picks = recommendArrows(profile.spine, profile.discipline)
+  const picks = recommendArrows(profile, profile.discipline, spineFor)
   if (picks.length === 0) {
     return (
       <p className="bg-secondary mt-6 rounded-lg p-4 text-sm">
@@ -349,14 +357,14 @@ function RealArrows({ profile }: { profile: FitProfile }) {
   return (
     <>
       <ol className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {picks.map(({ model, size, fit }, i) => (
+        {picks.map(({ model, size, fit, point }, i) => (
           <li key={model.id}>
             <Link
               to={`/shop/${model.id}`}
               className="hover-lift bg-card focus-visible:ring-ring/50 group block h-full rounded-xl border p-5 shadow-sm focus-visible:ring-[3px] focus-visible:outline-none"
             >
               <div className="flex flex-wrap items-center gap-2">
-                {i === 0 && <Badge variant="accent">Best value</Badge>}
+                {i === 0 && <Badge variant="accent">Closest fit</Badge>}
                 <Badge variant="secondary">{model.material}</Badge>
                 {fit === 'close' && <Badge variant="outline">Close spine</Badge>}
               </div>
@@ -370,14 +378,14 @@ function RealArrows({ profile }: { profile: FitProfile }) {
                   <dd className="font-semibold">{sizeLabel(size)}</dd>
                 </div>
                 <div>
-                  <dt className="text-muted-foreground">Arrow weight</dt>
-                  <dd className="font-semibold">
-                    About {arrowWeight(size, profile.arrowLength, profile.pointWeight, model.frontEnds[0].grains)} gr
-                  </dd>
+                  <dt className="text-muted-foreground">Points</dt>
+                  <dd className="font-semibold">{point} gr</dd>
                 </div>
                 <div>
-                  <dt className="text-muted-foreground">Shaft weight</dt>
-                  <dd className="font-semibold">{size.gpi} gr per inch</dd>
+                  <dt className="text-muted-foreground">Arrow weight</dt>
+                  <dd className="font-semibold">
+                    About {arrowWeight(size, profile.arrowLength, point, model.frontEnds[0].grains)} gr
+                  </dd>
                 </div>
                 <div>
                   <dt className="text-muted-foreground">Demo price</dt>

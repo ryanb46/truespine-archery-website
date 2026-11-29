@@ -9,10 +9,10 @@ import {
   arrowLabel,
   arrowModels,
   bestSize,
+  rate,
   recommendArrows,
   sizeLabel,
-  type ArrowModel,
-  type SizeMatch,
+  type Pick,
 } from '@/data/arrows'
 import { loadProfile, spineFor, type FitProfile } from '@/lib/fit'
 import { usePageTitle } from '@/lib/usePageTitle'
@@ -37,16 +37,18 @@ const colors = {
 } as const
 type ColorId = keyof typeof colors
 
-const pointWeights = ['70', '85', '100', '125', '150'] as const
+const pointWeights = ['70', '85', '100', '125', '150', '200', '250'] as const
 type PointId = (typeof pointWeights)[number]
 
 function initial(fit: FitProfile | null) {
+  const pick = fit ? recommendArrows(fit, fit.discipline, spineFor)[0] : undefined
+  const point = pick ? pick.point : (fit?.pointWeight ?? 100)
   return {
     bow: fit?.bow ?? 'recurve',
     drawWeight: fit?.drawWeight ?? 30,
-    arrowLength: fit?.arrowLength ?? 29,
-    point: (fit ? (String(fit.pointWeight) as PointId) : '100') as PointId,
-    shaft: (fit && recommendArrows(fit.spine, fit.discipline)[0]?.model.id) || 'easton-avance',
+    arrowLength: fit?.arrowLength ?? 28,
+    point: (pointWeights.includes(String(point) as PointId) ? String(point) : '100') as PointId,
+    shaft: pick?.model.id ?? 'easton-avance',
     front: 0,
     fletch: 'vanes2' as FletchId,
     cock: 'gold' as ColorId,
@@ -69,19 +71,21 @@ export default function ArrowBuilder() {
   const shaft = arrowModels.find((m) => m.id === b.shaft) ?? arrowModels[0]
   const front = shaft.frontEnds[b.front] ?? shaft.frontEnds[0]
   const fletch = fletchings[b.fletch]
-  // A heavy insert or outsert acts like a heavier point, so it counts toward the spine.
-  const frontWeight = Number(b.point) + Math.max(0, front.grains - 20)
-  const spine = spineFor(b.drawWeight, b.arrowLength, frontWeight)
+  // Easton counts insert or outsert weight over 25 gr like extra point weight.
+  const frontWeight = Number(b.point) + Math.max(0, front.grains - 25)
+  const setup = { bow: b.bow, drawWeight: b.drawWeight, arrowLength: b.arrowLength, pointWeight: frontWeight }
+  const spine = spineFor(setup)
   const match = bestSize(shaft, spine)
   const size = match.size
   const grains = Math.round(size.gpi * b.arrowLength + Number(b.point) + front.grains + 8 + fletch.grains * 3)
   const shaftsPerDozen = shaft.unit === '6-pack' ? shaft.price * 2 : shaft.price
   const perDozen = shaftsPerDozen + BUILD_FEE + front.extra + fletch.extra
   const price = b.qty === '12' ? perDozen : Math.round(perDozen / 2 + 5)
-  // Shafts that fit come first.
+  // Shafts made for this bow, rated with the points they are usually shot with. Shafts that fit come first.
   const rank = { fits: 0, close: 1, off: 2 }
   const listed = arrowModels
-    .map((m) => ({ model: m, ...bestSize(m, spine) }))
+    .filter((m) => m.bows.includes(b.bow) || m.id === shaft.id)
+    .map((m) => (m.id === shaft.id ? { model: m, spine, point: Number(b.point), ...match } : rate(m, setup, spineFor)))
     .sort((x, y) => rank[x.fit] - rank[y.fit])
 
   return (
@@ -147,7 +151,11 @@ export default function ArrowBuilder() {
               step={0.5}
               value={b.arrowLength}
               onChange={(v) => set({ arrowLength: v })}
-              help="About an inch longer than your draw length."
+              help={
+                b.bow === 'compound'
+                  ? 'Nock to end of shaft. On a compound, about an inch under your draw length, since the rest sits behind the riser.'
+                  : 'Nock to end of shaft. On a recurve, about your draw length, so the point clears the riser.'
+              }
             />
             <OptionGroup
               label="Point weight"
@@ -172,7 +180,14 @@ export default function ArrowBuilder() {
                   key={r.model.id}
                   r={r}
                   selected={r.model.id === b.shaft}
-                  onPick={() => set({ shaft: r.model.id, front: 0 })}
+                  currentPoint={Number(b.point)}
+                  onPick={() =>
+                    set({
+                      shaft: r.model.id,
+                      front: 0,
+                      point: r.model.defaultPoint ? (String(r.model.defaultPoint) as PointId) : b.point,
+                    })
+                  }
                 />
               ))}
             </div>
@@ -286,10 +301,12 @@ export default function ArrowBuilder() {
 function ShaftCard({
   r,
   selected,
+  currentPoint,
   onPick,
 }: {
-  r: SizeMatch & { model: ArrowModel }
+  r: Pick
   selected: boolean
+  currentPoint: number
   onPick: () => void
 }) {
   const m = r.model
@@ -324,6 +341,7 @@ function ShaftCard({
       <span className="text-muted-foreground mt-1 block text-sm">{m.blurb}</span>
       <span className="text-muted-foreground mt-2 block text-xs">
         {m.material} · {m.form === 'Arrows' ? 'ready to shoot' : 'shafts'} · ${m.price} {m.unit}
+        {r.point !== currentPoint && ` · rated with ${r.point} gr points`}
       </span>
     </button>
   )
