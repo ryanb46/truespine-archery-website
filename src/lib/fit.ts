@@ -43,9 +43,14 @@ export function drawLengthFromSpan(spanInches: number) {
   return Math.round((spanInches / 2.5) * 2) / 2
 }
 
-/** Arrow length: draw length plus about an inch so the point clears the bow. */
-export function arrowLengthFor(drawLength: number) {
-  return Math.round((drawLength + 1) * 2) / 2
+/**
+ * Arrow length, measured like Easton does: from the throat of the nock to the end of the shaft.
+ * On a compound the rest sits behind the riser, so arrows are cut about an inch shorter than the draw length.
+ * On a recurve or longbow the arrow rests on the shelf, so it stays about the draw length to clear the riser.
+ */
+export function arrowLengthFor(drawLength: number, bow: FitProfile['bow']) {
+  const length = bow === 'compound' ? drawLength - 1 : drawLength
+  return Math.round(length * 2) / 2
 }
 
 /** A safe starting draw weight when the archer has no bow yet. */
@@ -65,36 +70,65 @@ export function recommendedBow(a: Pick<QuizAnswers, 'bow' | 'discipline' | 'age'
   return 'recurve'
 }
 
+export type SpineSetup = {
+  bow: FitProfile['bow']
+  /** Peak draw weight in pounds, at the archer's draw length. */
+  drawWeight: number
+  arrowLength: number
+  /** Point weight plus any insert weight over 25 gr. */
+  pointWeight: number
+}
+
+// Spine (deflection x 1000; lower is stiffer) by "calculated bow weight" at a 28 in arrow.
+// Modeled on Easton's arrow selection charts: compound rows assume a 301-340 fps bow and a release aid;
+// recurve rows are finger weight. Each [limit, spine] means: below this weight, use this spine.
+const compoundChart: [number, number][] = [
+  [22, 1000],
+  [27, 800],
+  [32, 700],
+  [42, 600],
+  [52, 500],
+  [62, 400],
+  [73, 340],
+  [79, 300],
+  [85, 260],
+]
+const recurveChart: [number, number][] = [
+  [14, 2000],
+  [17, 1600],
+  [20, 1400],
+  [23, 1200],
+  [26, 1000],
+  [29, 900],
+  [32, 800],
+  [35, 700],
+  [38, 660],
+  [41, 600],
+  [45, 550],
+  [50, 500],
+  [55, 450],
+  [60, 400],
+  [66, 340],
+]
+
 /**
- * Starting spine as a carbon-style number (deflection x 1000; lower = stiffer).
- * Each inch of arrow over 28 in and each 25 grains of point over 100 gr makes the arrow act about 5 lb weaker,
- * so we add that to the draw weight before reading the chart.
+ * Starting spine, the way Easton's charts work:
+ * - start from peak bow weight;
+ * - add 3 lb for every 25 gr of point over 100 gr (take 3 off for every 25 gr under);
+ * - round the arrow length to the closest inch, and each inch over 28 in moves one row (about 5 lb) heavier.
  */
-export function spineFor(drawWeight: number, arrowLength: number, pointWeight: number) {
-  const effective = drawWeight + (arrowLength - 28) * 5 + ((pointWeight - 100) / 25) * 5
-  const chart: [number, number][] = [
-    [14, 2000],
-    [18, 1600],
-    [21, 1400],
-    [24, 1200],
-    [27, 1000],
-    [30, 900],
-    [34, 800],
-    [38, 700],
-    [43, 600],
-    [49, 500],
-    [56, 400],
-    [64, 340],
-    [72, 300],
-  ]
-  return chart.find(([under]) => effective < under)?.[1] ?? 250
+export function spineFor(s: SpineSetup) {
+  const calculated = s.drawWeight + ((s.pointWeight - 100) / 25) * 3
+  const effective = calculated + (Math.round(s.arrowLength) - 28) * 5
+  const chart = s.bow === 'compound' ? compoundChart : recurveChart
+  return chart.find(([under]) => effective < under)?.[1] ?? (s.bow === 'compound' ? 250 : 300)
 }
 
 export function buildProfile(a: QuizAnswers): FitProfile {
   const bow = recommendedBow(a)
   const range = weightRanges.find((w) => w.value === a.weightRange)
   const drawWeight = range && range.mid > 0 ? range.mid : suggestedDrawWeight(a, bow)
-  const arrowLength = arrowLengthFor(a.drawLength)
+  const arrowLength = arrowLengthFor(a.drawLength, bow)
   const pointWeight = a.discipline === 'hunting' ? 125 : 100
   return {
     bow,
@@ -102,7 +136,7 @@ export function buildProfile(a: QuizAnswers): FitProfile {
     drawWeight,
     arrowLength,
     pointWeight,
-    spine: spineFor(drawWeight, arrowLength, pointWeight),
+    spine: spineFor({ bow, drawWeight, arrowLength, pointWeight }),
     discipline: a.discipline,
   }
 }
