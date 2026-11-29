@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { AlertTriangle, CheckCircle2, ShoppingCart, Sparkles } from 'lucide-react'
 
 import { OptionGroup } from '@/components/OptionGroup'
+import { StockPhoto } from '@/components/StockPhoto'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import {
@@ -14,6 +15,7 @@ import {
   sizeLabel,
   type Pick,
 } from '@/data/arrows'
+import { photos } from '@/data/photos'
 import { loadProfile, spineFor, usesFor, type ArrowUse, type FitProfile } from '@/lib/fit'
 import { usePageTitle } from '@/lib/usePageTitle'
 import { cn } from '@/lib/utils'
@@ -92,6 +94,9 @@ export default function ArrowBuilder() {
 
   return (
     <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6 md:py-16">
+      <div className="mb-8 aspect-[21/9] md:aspect-[4/1] overflow-hidden rounded-xl border shadow-sm">
+        <StockPhoto photo={photos.targetsRow} sizes="(min-width: 1152px) 1152px, 100vw" credit eager />
+      </div>
       <p className="text-highlight text-sm font-bold tracking-widest uppercase">Arrow Builder</p>
       <h1 className="text-primary mt-2 text-3xl font-extrabold sm:text-4xl">Build arrows that fit your bow</h1>
       <p className="text-muted-foreground mt-2 max-w-2xl">

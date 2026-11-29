@@ -2,10 +2,11 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, Gauge, PackageCheck, RotateCw, ShieldCheck, Ruler, Wrench, Video } from 'lucide-react'
 
-import { HeroArt } from '@/components/HeroArt'
+import { StockPhoto } from '@/components/StockPhoto'
 import { ProductCard } from '@/components/ProductCard'
 import { SignupForm } from '@/components/SignupForm'
 import { Button } from '@/components/ui/button'
+import { photos, type PhotoId } from '@/data/photos'
 import { products } from '@/data/products'
 import { usePageTitle } from '@/lib/usePageTitle'
 import { cn } from '@/lib/utils'
@@ -13,16 +14,19 @@ import { cn } from '@/lib/utils'
 const steps = [
   {
     icon: Ruler,
+    photo: 'coachKid' as PhotoId,
     title: 'Take the TrueFit Quiz',
     body: 'Measure your draw length at home in two minutes. We recommend a draw weight and bow class that suit you.',
   },
   {
     icon: Gauge,
+    photo: 'recurveParts' as PhotoId,
     title: 'Build your arrows',
     body: 'The Arrow Builder works out the right spine for your bow, then you choose shaft, length, points, fletching and nock.',
   },
   {
     icon: PackageCheck,
+    photo: 'carbonArrows' as PhotoId,
     title: 'We build and ship',
     body: 'A technician checks your build, then cuts, fletches and spin-tests every arrow and ships it ready to shoot.',
   },
@@ -67,7 +71,9 @@ export default function Home() {
             </div>
           </div>
           <div className="mx-auto w-full max-w-sm md:max-w-md">
-            <HeroArt />
+            <div className="border-accent relative aspect-[4/5] overflow-hidden rounded-2xl border-4 shadow-xl">
+              <StockPhoto photo={photos.heroCompound} sizes="(min-width: 768px) 448px, 90vw" credit eager />
+            </div>
           </div>
         </div>
       </section>
@@ -117,7 +123,7 @@ export default function Home() {
           </p>
         </div>
         <ol className="grid gap-6 md:grid-cols-3">
-          {steps.map(({ icon: Icon, title, body }, i) => (
+          {steps.map(({ icon: Icon, photo, title, body }, i) => (
             <li key={title}>
               {/* Click a step to tilt it to the side; click again to straighten it. */}
               <button
@@ -131,13 +137,22 @@ export default function Home() {
                   tilted.includes(i) && (i % 2 === 0 ? '-rotate-3' : 'rotate-3'),
                 )}
               >
-                <div className="group hover-lift bg-card relative h-full rounded-xl border p-6 shadow-sm">
+                <div className="group hover-lift bg-card relative h-full overflow-hidden rounded-xl border shadow-sm">
+                  <div className="aspect-[16/9] overflow-hidden">
+                    <StockPhoto
+                      photo={photos[photo]}
+                      sizes="(min-width: 768px) 33vw, 100vw"
+                      imgClassName="transition-transform duration-500 group-hover:scale-105"
+                    />
+                  </div>
+                  <div className="p-6">
                   <span className="bg-secondary text-primary group-hover:bg-accent mb-4 inline-flex size-12 items-center justify-center rounded-full transition-colors duration-300">
                     <Icon className="size-6 transition-transform duration-300 group-hover:scale-110" aria-hidden="true" />
                   </span>
                   <p className="text-highlight text-xs font-bold tracking-widest uppercase">Step {i + 1}</p>
                   <h3 className="mt-1 text-xl font-bold">{title}</h3>
                   <p className="text-muted-foreground mt-2">{body}</p>
+                  </div>
                 </div>
               </button>
             </li>

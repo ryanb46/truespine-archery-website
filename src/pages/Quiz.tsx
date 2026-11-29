@@ -4,12 +4,14 @@ import { ArrowLeft, ArrowRight, RotateCcw, Ruler, Target } from 'lucide-react'
 
 import { OptionGroup } from '@/components/OptionGroup'
 import { ProductCard } from '@/components/ProductCard'
+import { StockPhoto } from '@/components/StockPhoto'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { arrowLabel, arrowWeight, recommendArrows, sizeLabel } from '@/data/arrows'
-import { getProduct, type Product } from '@/data/products'
+import { photos } from '@/data/photos'
+import { arrowPhoto, getProduct, type Product } from '@/data/products'
 import {
   bowLabels,
   buildProfile,
@@ -91,6 +93,9 @@ export default function Quiz() {
 
   return (
     <section className="mx-auto max-w-3xl px-4 py-12 sm:px-6 md:py-16">
+      <div className="mb-8 aspect-[21/9] overflow-hidden rounded-xl border shadow-sm">
+        <StockPhoto photo={photos.fieldRange} sizes="(min-width: 768px) 768px, 100vw" credit eager />
+      </div>
       <p className="text-highlight text-sm font-bold tracking-widest uppercase">TrueFit Quiz</p>
       <h1 className="text-primary mt-2 text-3xl font-extrabold sm:text-4xl">Find your fit in about 2 minutes</h1>
       <p className="text-muted-foreground mt-2">
@@ -443,8 +448,16 @@ function RealArrows({ profile }: { profile: FitProfile }) {
           <li key={model.id}>
             <Link
               to={`/shop/${model.id}`}
-              className="hover-lift bg-card focus-visible:ring-ring/50 group block h-full rounded-xl border p-5 shadow-sm focus-visible:ring-[3px] focus-visible:outline-none"
+              className="hover-lift bg-card focus-visible:ring-ring/50 group block h-full overflow-hidden rounded-xl border shadow-sm focus-visible:ring-[3px] focus-visible:outline-none"
             >
+              <div className="aspect-[16/9] overflow-hidden">
+                <StockPhoto
+                  photo={photos[arrowPhoto(model)]}
+                  sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+                  imgClassName="transition-transform duration-500 group-hover:scale-105"
+                />
+              </div>
+              <div className="p-5">
               <div className="flex flex-wrap items-center gap-2">
                 {i === 0 && <Badge variant="accent">Closest fit</Badge>}
                 <Badge variant="secondary">{model.material}</Badge>
@@ -477,6 +490,7 @@ function RealArrows({ profile }: { profile: FitProfile }) {
                   </dd>
                 </div>
               </dl>
+              </div>
             </Link>
           </li>
         ))}

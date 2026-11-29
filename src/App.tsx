@@ -4,6 +4,7 @@ import { Layout } from '@/components/Layout'
 import About from '@/pages/About'
 import ArrowBuilder from '@/pages/ArrowBuilder'
 import ComingSoon from '@/pages/ComingSoon'
+import Credits from '@/pages/Credits'
 import Home from '@/pages/Home'
 import NotFound from '@/pages/NotFound'
 import ProductRoute from '@/pages/ProductPage'
@@ -20,6 +21,7 @@ export default function App() {
         <Route path="shop/:id" element={<ProductRoute />} />
         <Route path="quiz" element={<Quiz />} />
         <Route path="builder" element={<ArrowBuilder />} />
+        <Route path="credits" element={<Credits />} />
         <Route
           path="learn"
           element={

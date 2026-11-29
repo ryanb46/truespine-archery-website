@@ -2,6 +2,8 @@ import { useSearchParams } from 'react-router-dom'
 import { Info } from 'lucide-react'
 
 import { ProductCard } from '@/components/ProductCard'
+import { StockPhoto } from '@/components/StockPhoto'
+import { photos } from '@/data/photos'
 import { products, shopSections } from '@/data/products'
 import { usePageTitle } from '@/lib/usePageTitle'
 import { cn } from '@/lib/utils'
@@ -15,12 +17,19 @@ export default function Shop() {
 
   return (
     <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6 md:py-16">
-      <p className="text-highlight text-sm font-bold tracking-widest uppercase">Shop</p>
-      <h1 className="text-primary mt-2 text-4xl font-extrabold sm:text-5xl">Gear fitted to your setup</h1>
-      <p className="text-muted-foreground mt-3 max-w-2xl text-lg">
-        Bows, ready-made and custom arrows, and the parts to build or repair your own: raw shafts, inserts, points
-        and nocks. Click any item to see its options.
-      </p>
+      <div className="grid items-center gap-8 md:grid-cols-[1.3fr_1fr]">
+        <div>
+          <p className="text-highlight text-sm font-bold tracking-widest uppercase">Shop</p>
+          <h1 className="text-primary mt-2 text-4xl font-extrabold sm:text-5xl">Gear fitted to your setup</h1>
+          <p className="text-muted-foreground mt-3 max-w-2xl text-lg">
+            Bows, ready-made and custom arrows, and the parts to build or repair your own: raw shafts, inserts,
+            points and nocks. Click any item to see its options.
+          </p>
+        </div>
+        <div className="aspect-[16/10] overflow-hidden rounded-xl border shadow-sm">
+          <StockPhoto photo={photos.compoundWall} sizes="(min-width: 768px) 40vw, 100vw" credit eager />
+        </div>
+      </div>
 
       <p className="bg-secondary text-secondary-foreground mt-6 flex items-start gap-2 rounded-lg px-4 py-3 text-sm">
         <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />

@@ -38,6 +38,7 @@ export function Footer() {
             <li><Link className="inline-block transition-all duration-200 hover:translate-x-1 hover:text-accent" to="/about">About</Link></li>
             <li><Link className="inline-block transition-all duration-200 hover:translate-x-1 hover:text-accent" to="/learn">Learn</Link></li>
             <li><Link className="inline-block transition-all duration-200 hover:translate-x-1 hover:text-accent" to="/privacy">Privacy policy</Link></li>
+            <li><Link className="inline-block transition-all duration-200 hover:translate-x-1 hover:text-accent" to="/credits">Photo credits</Link></li>
             <li><a className="inline-block transition-all duration-200 hover:translate-x-1 hover:text-accent" href="mailto:hello@truespinearchery.com">Contact</a></li>
           </ul>
         </div>

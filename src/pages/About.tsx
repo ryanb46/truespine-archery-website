@@ -1,7 +1,9 @@
 import { Link } from 'react-router-dom'
 import { ArrowRight, ClipboardCheck, PackageCheck, Ruler, Scissors } from 'lucide-react'
 
+import { StockPhoto } from '@/components/StockPhoto'
 import { Button } from '@/components/ui/button'
+import { photos } from '@/data/photos'
 import { usePageTitle } from '@/lib/usePageTitle'
 
 const process = [
@@ -63,6 +65,21 @@ export default function About() {
             as generic boxes and leave the math to you. TrueSpine closes that gap: our tools do the
             fitting online, and our workshop builds every order by hand.
           </p>
+        </div>
+      </section>
+
+      <section aria-label="Photos" className="mx-auto max-w-6xl px-4 pb-14 sm:px-6">
+        <div className="grid gap-4 sm:grid-cols-3">
+          {[photos.compoundWall, photos.pullingArrows, photos.recurveRack].map((p) => (
+            <div key={p.file} className="group aspect-[4/3] overflow-hidden rounded-xl border shadow-sm">
+              <StockPhoto
+                photo={p}
+                sizes="(min-width: 640px) 33vw, 100vw"
+                credit
+                imgClassName="transition-transform duration-500 group-hover:scale-105"
+              />
+            </div>
+          ))}
         </div>
       </section>
 
