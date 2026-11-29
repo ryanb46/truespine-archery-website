@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { ArrowRight, ClipboardCheck, PackageCheck, RotateCw, Ruler, Scissors } from 'lucide-react'
+import { ArrowRight, ClipboardCheck, PackageCheck, Ruler, Scissors } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { usePageTitle } from '@/lib/usePageTitle'
@@ -19,11 +19,6 @@ const process = [
     icon: Scissors,
     title: 'Build',
     body: 'Shafts are cut to length, inserts glued, and fletching and nocks installed by hand.',
-  },
-  {
-    icon: RotateCw,
-    title: 'Spin-test',
-    body: 'Each arrow is spin-tested for straightness and weighed, so a dozen matches within a few grains.',
   },
   {
     icon: PackageCheck,
@@ -74,7 +69,7 @@ export default function About() {
       <section className="bg-muted/60 border-y">
         <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
           <h2 className="text-primary text-3xl font-extrabold">How every order is made</h2>
-          <ol className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+          <ol className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {process.map(({ icon: Icon, title, body }, i) => (
               <li key={title} className="group hover-lift bg-card rounded-xl border p-5 shadow-sm">
                 <div className="flex items-center gap-3">

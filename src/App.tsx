@@ -2,9 +2,13 @@ import { Route, Routes } from 'react-router-dom'
 
 import { Layout } from '@/components/Layout'
 import About from '@/pages/About'
+import ArrowBuilder from '@/pages/ArrowBuilder'
 import ComingSoon from '@/pages/ComingSoon'
 import Home from '@/pages/Home'
 import NotFound from '@/pages/NotFound'
+import ProductRoute from '@/pages/ProductPage'
+import Quiz from '@/pages/Quiz'
+import Shop from '@/pages/Shop'
 
 export default function App() {
   return (
@@ -12,33 +16,10 @@ export default function App() {
       <Route element={<Layout />}>
         <Route index element={<Home />} />
         <Route path="about" element={<About />} />
-        <Route
-          path="shop"
-          element={
-            <ComingSoon
-              title="Shop preview"
-              blurb="Custom arrows, beginner bundles, bows and accessories, each with a fit badge for your setup."
-            />
-          }
-        />
-        <Route
-          path="quiz"
-          element={
-            <ComingSoon
-              title="TrueFit Quiz"
-              blurb="Six quick questions that measure your draw length at home and recommend a draw weight and bow class."
-            />
-          }
-        />
-        <Route
-          path="builder"
-          element={
-            <ComingSoon
-              title="Arrow Builder"
-              blurb="Enter your bow and draw, get the right spine, then pick shaft, length, point weight, fletching and nock."
-            />
-          }
-        />
+        <Route path="shop" element={<Shop />} />
+        <Route path="shop/:id" element={<ProductRoute />} />
+        <Route path="quiz" element={<Quiz />} />
+        <Route path="builder" element={<ArrowBuilder />} />
         <Route
           path="learn"
           element={
