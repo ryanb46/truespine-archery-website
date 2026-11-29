@@ -4,9 +4,11 @@ import { ArrowLeft, ArrowRight, RotateCcw, Ruler, Target } from 'lucide-react'
 
 import { OptionGroup } from '@/components/OptionGroup'
 import { ProductCard } from '@/components/ProductCard'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { arrowLabel, arrowWeight, recommendArrows, sizeLabel } from '@/data/arrows'
 import { getProduct, type Product } from '@/data/products'
 import {
   bowLabels,
@@ -248,14 +250,12 @@ export default function Quiz() {
   )
 }
 
-/** Picks up to three products that match the fit. */
+/** Picks up to three other products that go with the fit. */
 function matches(p: FitProfile, hadBow: boolean): Product[] {
   const ids: string[] = []
   if (!hadBow && p.bow === 'recurve') ids.push('new-archer-recurve-bundle')
   if (p.discipline === 'hunting') ids.push('hunting-arrow-half-dozen', 'fixed-broadheads')
-  else ids.push('custom-carbon-dozen')
-  if (p.spine >= 500) ids.push('vector-carbon-arrows')
-  else ids.push('carbon-hunting-shafts')
+  else ids.push('custom-carbon-dozen', 'target-points')
   ids.push('field-points')
   return ids
     .map((id) => getProduct(id))
@@ -316,12 +316,84 @@ function Results({ profile, hadBow, onRestart }: { profile: FitProfile; hadBow: 
         Your results are saved in this browser, so the Arrow Builder starts from them.
       </p>
 
-      <h2 className="text-primary mt-12 text-2xl font-extrabold">Picked for your fit</h2>
+      <h2 className="text-primary mt-12 text-2xl font-extrabold">Real arrows that fit you</h2>
+      <p className="text-muted-foreground mt-2 max-w-2xl">
+        Models that come in a {profile.spine} spine (or very close) for a {profile.drawWeight} lb bow and{' '}
+        {profile.arrowLength} in arrows.
+      </p>
+      <RealArrows profile={profile} />
+
+      <h2 className="text-primary mt-12 text-2xl font-extrabold">Also picked for your fit</h2>
       <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {matches(profile, hadBow).map((p) => (
           <ProductCard key={p.id} product={p} />
         ))}
       </div>
     </section>
+  )
+}
+
+function RealArrows({ profile }: { profile: FitProfile }) {
+  const picks = recommendArrows(profile.spine, profile.discipline)
+  if (picks.length === 0) {
+    return (
+      <p className="bg-secondary mt-6 rounded-lg p-4 text-sm">
+        None of the arrows we carry come in a {profile.spine} spine. A technician will help you pick one.{' '}
+        <Link to="/#signup" className="text-primary font-semibold underline underline-offset-4">
+          Join the launch list
+        </Link>
+        .
+      </p>
+    )
+  }
+  return (
+    <>
+      <ol className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {picks.map(({ model, size, fit }, i) => (
+          <li key={model.id}>
+            <Link
+              to={`/shop/${model.id}`}
+              className="hover-lift bg-card focus-visible:ring-ring/50 group block h-full rounded-xl border p-5 shadow-sm focus-visible:ring-[3px] focus-visible:outline-none"
+            >
+              <div className="flex flex-wrap items-center gap-2">
+                {i === 0 && <Badge variant="accent">Best value</Badge>}
+                <Badge variant="secondary">{model.material}</Badge>
+                {fit === 'close' && <Badge variant="outline">Close spine</Badge>}
+              </div>
+              <p className="font-display text-primary group-hover:text-highlight mt-3 text-lg font-bold transition-colors">
+                {arrowLabel(model)}
+              </p>
+              <p className="text-muted-foreground mt-1 text-sm">{model.blurb}</p>
+              <dl className="mt-4 grid grid-cols-2 gap-2 text-sm">
+                <div>
+                  <dt className="text-muted-foreground">Your size</dt>
+                  <dd className="font-semibold">{sizeLabel(size)}</dd>
+                </div>
+                <div>
+                  <dt className="text-muted-foreground">Arrow weight</dt>
+                  <dd className="font-semibold">
+                    About {arrowWeight(size, profile.arrowLength, profile.pointWeight, model.frontEnds[0].grains)} gr
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-muted-foreground">Shaft weight</dt>
+                  <dd className="font-semibold">{size.gpi} gr per inch</dd>
+                </div>
+                <div>
+                  <dt className="text-muted-foreground">Demo price</dt>
+                  <dd className="font-semibold">
+                    ${model.price} {model.unit}
+                  </dd>
+                </div>
+              </dl>
+            </Link>
+          </li>
+        ))}
+      </ol>
+      <p className="text-muted-foreground mt-3 text-xs">
+        Specs from Easton and Carbon Express published spec tables. Prices are examples. TrueSpine is a class project
+        and isn't affiliated with either brand.
+      </p>
+    </>
   )
 }

@@ -66,20 +66,28 @@ export function recommendedBow(a: Pick<QuizAnswers, 'bow' | 'discipline' | 'age'
 }
 
 /**
- * Starting carbon spine (the number printed on the shaft; lower = stiffer).
+ * Starting spine as a carbon-style number (deflection x 1000; lower = stiffer).
  * Each inch of arrow over 28 in and each 25 grains of point over 100 gr makes the arrow act about 5 lb weaker,
  * so we add that to the draw weight before reading the chart.
  */
 export function spineFor(drawWeight: number, arrowLength: number, pointWeight: number) {
   const effective = drawWeight + (arrowLength - 28) * 5 + ((pointWeight - 100) / 25) * 5
-  if (effective < 25) return 900
-  if (effective < 32) return 800
-  if (effective < 40) return 700
-  if (effective < 48) return 600
-  if (effective < 55) return 500
-  if (effective < 63) return 400
-  if (effective < 72) return 340
-  return 300
+  const chart: [number, number][] = [
+    [14, 2000],
+    [18, 1600],
+    [21, 1400],
+    [24, 1200],
+    [27, 1000],
+    [30, 900],
+    [34, 800],
+    [38, 700],
+    [43, 600],
+    [49, 500],
+    [56, 400],
+    [64, 340],
+    [72, 300],
+  ]
+  return chart.find(([under]) => effective < under)?.[1] ?? 250
 }
 
 export function buildProfile(a: QuizAnswers): FitProfile {
