@@ -26,12 +26,6 @@ function unsplash(file: string, slug: string, photographer: string, alt: string,
 }
 
 export const photos = {
-  heroCompound: pexels(
-    6620628,
-    'Mikhail Nilov',
-    'An archer holding a white target compound bow with a stabilizer',
-    'Home page',
-  ),
   coachKid: pexels(6655698, 'RDNE Stock project', 'A coach helping a young archer draw a compound bow', 'How it works'),
   recurveParts: pexels(
     6620411,
