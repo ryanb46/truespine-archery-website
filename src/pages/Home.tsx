@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, Gauge, PackageCheck, RotateCw, ShieldCheck, Ruler, Wrench, Video } from 'lucide-react'
 
+import { HeroArt } from '@/components/HeroArt'
 import { StockPhoto } from '@/components/StockPhoto'
 import { ProductCard } from '@/components/ProductCard'
 import { SignupForm } from '@/components/SignupForm'
@@ -71,9 +72,7 @@ export default function Home() {
             </div>
           </div>
           <div className="mx-auto w-full max-w-sm md:max-w-md">
-            <div className="border-accent relative aspect-[4/5] overflow-hidden rounded-2xl border-4 shadow-xl">
-              <StockPhoto photo={photos.heroCompound} sizes="(min-width: 768px) 448px, 90vw" credit eager />
-            </div>
+            <HeroArt />
           </div>
         </div>
       </section>
