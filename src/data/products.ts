@@ -1,4 +1,5 @@
 import { arrowLabel, arrowModels, sizeLabel, type ArrowModel } from '@/data/arrows'
+import type { PhotoId } from '@/data/photos'
 
 // One list drives every product card and product page on the site.
 // To add a product, add an entry here. Real arrow models live in arrows.ts and are added at the end. Prices are demo prices: the shop takes no real orders yet.
@@ -43,13 +44,16 @@ export type Product = {
   specs?: { label: string; value: string }[]
   /** A plain-language tip from the shop. */
   fitTip?: string
-  /** Optional photo in public/, for example 'products/carbon-dozen.jpg'. Without one, an illustration is shown. */
-  image?: string
+  /** The maker's page for this exact product. */
+  makerUrl?: string
+  /** A stock photo from src/data/photos.ts. Without one, an illustration is shown. */
+  photo?: PhotoId
 }
 
 export const products: Product[] = [
   {
     id: 'custom-carbon-dozen',
+    photo: 'carbonArrows',
     name: 'Custom carbon arrows, dozen',
     category: 'Custom arrows',
     bowTypes: ['recurve', 'compound'],
@@ -74,6 +78,7 @@ export const products: Product[] = [
   },
   {
     id: 'new-archer-recurve-bundle',
+    photo: 'recurveParts',
     name: 'New archer recurve bundle',
     category: 'Beginner bundles',
     bowTypes: ['recurve'],
@@ -102,6 +107,7 @@ export const products: Product[] = [
   },
   {
     id: 'hunting-arrow-half-dozen',
+    photo: 'bowhunter',
     name: 'Hunting arrows, half dozen',
     category: 'Custom arrows',
     bowTypes: ['compound', 'traditional'],
@@ -123,6 +129,7 @@ export const products: Product[] = [
   },
   {
     id: 'southwest-takedown-recurve',
+    photo: 'recurveRack',
     name: 'Southwest Archery takedown recurve',
     category: 'Bows',
     bowTypes: ['recurve'],
@@ -139,6 +146,7 @@ export const products: Product[] = [
   },
   {
     id: 'aluminum-inserts',
+    photo: 'competitionGroup',
     name: 'Aluminum inserts, 12-pack',
     category: 'Inserts',
     bowTypes: ['any'],
@@ -152,6 +160,7 @@ export const products: Product[] = [
   },
   {
     id: 'brass-inserts',
+    photo: 'competitionGroup',
     name: 'Brass weight-forward inserts, 12-pack',
     category: 'Inserts',
     bowTypes: ['compound', 'traditional'],
@@ -166,6 +175,7 @@ export const products: Product[] = [
   },
   {
     id: 'field-points',
+    photo: 'bullseye',
     name: 'Screw-in field points, 12-pack',
     category: 'Points',
     bowTypes: ['any'],
@@ -179,6 +189,7 @@ export const products: Product[] = [
   },
   {
     id: 'target-points',
+    photo: 'bullseye',
     name: 'Glue-in target points, 12-pack',
     category: 'Points',
     bowTypes: ['recurve'],
@@ -189,6 +200,7 @@ export const products: Product[] = [
   },
   {
     id: 'fixed-broadheads',
+    photo: 'bowhunter',
     name: 'Fixed-blade broadheads, 3-pack',
     category: 'Points',
     bowTypes: ['compound', 'traditional'],
@@ -200,6 +212,7 @@ export const products: Product[] = [
   },
   {
     id: 'press-fit-nocks',
+    photo: 'nocks',
     name: 'Press-fit nocks, 12-pack',
     category: 'Nocks',
     bowTypes: ['any'],
@@ -213,6 +226,7 @@ export const products: Product[] = [
   },
   {
     id: 'lighted-nocks',
+    photo: 'nocks',
     name: 'Lighted nocks, 3-pack',
     category: 'Nocks',
     bowTypes: ['compound', 'traditional'],
@@ -223,6 +237,7 @@ export const products: Product[] = [
   },
   {
     id: 'fit-check-accessories',
+    photo: 'recurveFlatLay',
     name: 'Fit-check accessory kit',
     category: 'Accessories',
     bowTypes: ['any'],
@@ -232,6 +247,16 @@ export const products: Product[] = [
     includes: ['6 nocks', '12 spare vanes', 'String wax', 'Rubber arrow puller'],
   },
 ]
+
+/** Which stock photo stands in for a real arrow model. They show similar arrows, not the exact model. */
+export function arrowPhoto(m: ArrowModel): PhotoId {
+  if (m.fat) return 'indoorArrows'
+  if (m.use.includes('hunting')) return m.brand === 'Easton' ? 'bowhunter' : 'compoundRelease'
+  if (m.use[0] === '3d') return 'arrowsInBoard'
+  if (m.id.startsWith('easton-x10')) return 'competitionGroup'
+  if (m.material === 'Aluminum') return 'aluminumArrows'
+  return 'carbonArrows'
+}
 
 /** Turns a real arrow model into a shop product. */
 function arrowProduct(m: ArrowModel): Product {
@@ -244,6 +269,8 @@ function arrowProduct(m: ArrowModel): Product {
     summary: m.blurb,
     price: m.price,
     unit: m.unit,
+    photo: arrowPhoto(m),
+    makerUrl: m.source,
     highlight: m.fat ? 'Indoor fat shaft' : m.material === 'Carbon' ? undefined : m.material,
     options: [
       {

@@ -1,8 +1,10 @@
+import { StockPhoto } from '@/components/StockPhoto'
+import { photos } from '@/data/photos'
 import type { Product } from '@/data/products'
 
 /*
-  Product illustrations, one per product, until real product photos are ready.
-  To use a photo instead, add an `image` path to the product in src/data/products.ts.
+  Product pictures. Products with a `photo` in src/data/products.ts show that stock photo;
+  any without one fall back to a drawing.
 */
 
 const NAVY = 'var(--primary)'
@@ -10,13 +12,22 @@ const GOLD = 'var(--target-gold)'
 const RED = 'var(--target-red)'
 const BLUE = 'var(--target-blue)'
 
-export function ProductArt({ product }: { product: Product }) {
-  if (product.image) {
+export function ProductArt({
+  product,
+  sizes = '(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw',
+  credit = false,
+}: {
+  product: Product
+  sizes?: string
+  credit?: boolean
+}) {
+  if (product.photo) {
     return (
-      <img
-        src={`${import.meta.env.BASE_URL}${product.image}`}
-        alt={product.name}
-        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+      <StockPhoto
+        photo={photos[product.photo]}
+        sizes={sizes}
+        credit={credit}
+        imgClassName="transition-transform duration-500 group-hover:scale-105"
       />
     )
   }

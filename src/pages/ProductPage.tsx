@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { ArrowLeft, CheckCircle2, Lightbulb, Minus, Plus, ShoppingCart } from 'lucide-react'
+import { ArrowLeft, CheckCircle2, ExternalLink, Lightbulb, Minus, Plus, ShoppingCart } from 'lucide-react'
 
 import { OptionGroup } from '@/components/OptionGroup'
 import { ProductArt } from '@/components/ProductArt'
 import { ProductCard } from '@/components/ProductCard'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { arrowModels } from '@/data/arrows'
 import { formatPrice, getProduct, products } from '@/data/products'
 import { usePageTitle } from '@/lib/usePageTitle'
 import NotFound from '@/pages/NotFound'
@@ -48,8 +49,20 @@ function ProductPage({ id }: { id: string | undefined }) {
         </Link>
 
         <div className="mt-4 grid gap-10 md:grid-cols-2">
-          <div className="group bg-secondary aspect-[16/9] overflow-hidden rounded-xl border md:sticky md:top-24 md:self-start">
-            <ProductArt product={product} />
+          <div className="md:sticky md:top-24 md:self-start">
+            <div className="group bg-secondary aspect-[4/3] overflow-hidden rounded-xl border">
+              <ProductArt product={product} sizes="(min-width: 768px) 50vw, 100vw" credit />
+            </div>
+            {product.photo && (
+              <p className="text-muted-foreground mt-2 text-xs">Stock photo of similar gear, not the exact item.</p>
+            )}
+            {product.makerUrl && (
+              <Button asChild variant="outline" className="mt-3">
+                <a href={product.makerUrl} target="_blank" rel="noreferrer">
+                  See the real {maker(product.id)} at {siteName(product.makerUrl)} <ExternalLink />
+                </a>
+              </Button>
+            )}
           </div>
 
           <div>
@@ -200,4 +213,16 @@ function ProductPage({ id }: { id: string | undefined }) {
       )}
     </>
   )
+}
+
+function maker(id: string) {
+  const m = arrowModels.find((a) => a.id === id)
+  return m ? `${m.name} ${m.form === 'Arrows' ? 'arrows' : 'shafts'}` : 'product'
+}
+
+function siteName(url: string) {
+  if (url.includes('eastonarchery')) return 'Easton'
+  if (url.includes('lancasterarchery')) return 'Lancaster Archery'
+  if (url.includes('cabelas')) return "Cabela's"
+  return new URL(url).hostname
 }
