@@ -5,51 +5,21 @@ import { AlertTriangle, CheckCircle2, ShoppingCart, Sparkles } from 'lucide-reac
 import { OptionGroup } from '@/components/OptionGroup'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
+import {
+  arrowLabel,
+  arrowModels,
+  bestSize,
+  recommendArrows,
+  sizeLabel,
+  type ArrowModel,
+  type SizeMatch,
+} from '@/data/arrows'
 import { loadProfile, spineFor, type FitProfile } from '@/lib/fit'
 import { usePageTitle } from '@/lib/usePageTitle'
 import { cn } from '@/lib/utils'
 
-/** The shafts the workshop builds with. Prices are demo prices for a built dozen. */
-const shafts = [
-  {
-    id: 'target',
-    name: 'Carbon target',
-    blurb: 'All-round shaft for target, 3D and practice.',
-    diameter: '.244 in ID',
-    spines: [800, 700, 600, 500, 400],
-    gpi: 8.0,
-    dozen: 120,
-  },
-  {
-    id: 'hunting',
-    name: 'Carbon hunting',
-    blurb: 'Thicker wall, heavier and tougher for hunting.',
-    diameter: '.246 in ID',
-    spines: [400, 340, 300],
-    gpi: 9.5,
-    dozen: 139,
-  },
-  {
-    id: 'small',
-    name: 'Small-diameter carbon',
-    blurb: 'Skinny shaft that drifts less in the wind.',
-    diameter: '.204 in ID',
-    spines: [400, 350, 300, 250],
-    gpi: 9.2,
-    dozen: 169,
-  },
-  {
-    id: 'vector',
-    name: 'Vector carbon',
-    blurb: 'Budget-friendly practice shaft for lighter bows.',
-    diameter: '.244 in ID',
-    spines: [900, 800, 700, 600, 500],
-    gpi: 7.6,
-    dozen: 79,
-  },
-] as const
-
-type ShaftId = (typeof shafts)[number]['id']
+/** Cutting, gluing and fletching a built set. Demo price. */
+const BUILD_FEE = 25
 
 const fletchings = {
   vanes2: { label: '2 in vanes', hint: 'Fast, low drag', grains: 6, extra: 0, shape: 'vane' },
@@ -67,13 +37,7 @@ const colors = {
 } as const
 type ColorId = keyof typeof colors
 
-const inserts = {
-  aluminum: { label: 'Aluminum, 16 gr', hint: 'Standard', grains: 16, extra: 0 },
-  brass: { label: 'Brass, 50 gr', hint: 'Heavier front for steadier flight', grains: 50, extra: 12 },
-} as const
-type InsertId = keyof typeof inserts
-
-const pointWeights = ['85', '100', '125', '150'] as const
+const pointWeights = ['70', '85', '100', '125', '150'] as const
 type PointId = (typeof pointWeights)[number]
 
 function initial(fit: FitProfile | null) {
@@ -82,8 +46,8 @@ function initial(fit: FitProfile | null) {
     drawWeight: fit?.drawWeight ?? 30,
     arrowLength: fit?.arrowLength ?? 29,
     point: (fit ? (String(fit.pointWeight) as PointId) : '100') as PointId,
-    shaft: (fit && fit.spine <= 400 ? 'hunting' : 'target') as ShaftId,
-    insert: 'aluminum' as InsertId,
+    shaft: (fit && recommendArrows(fit.spine, fit.discipline)[0]?.model.id) || 'easton-avance',
+    front: 0,
     fletch: 'vanes2' as FletchId,
     cock: 'gold' as ColorId,
     hen: 'blue' as ColorId,
@@ -102,20 +66,23 @@ export default function ArrowBuilder() {
     setAdded(false)
   }
 
-  const shaft = shafts.find((s) => s.id === b.shaft) ?? shafts[0]
-  const insert = inserts[b.insert]
+  const shaft = arrowModels.find((m) => m.id === b.shaft) ?? arrowModels[0]
+  const front = shaft.frontEnds[b.front] ?? shaft.frontEnds[0]
   const fletch = fletchings[b.fletch]
-  // A heavier insert acts like a heavier point, so it counts toward the spine.
-  const frontWeight = Number(b.point) + (insert.grains - 16)
+  // A heavy insert or outsert acts like a heavier point, so it counts toward the spine.
+  const frontWeight = Number(b.point) + Math.max(0, front.grains - 20)
   const spine = spineFor(b.drawWeight, b.arrowLength, frontWeight)
-  const available = shaft.spines as readonly number[]
-  const exact = available.includes(spine)
-  const chosenSpine = exact
-    ? spine
-    : available.reduce((best, s) => (Math.abs(s - spine) < Math.abs(best - spine) ? s : best), available[0])
-  const grains = Math.round(shaft.gpi * b.arrowLength + Number(b.point) + insert.grains + 10 + fletch.grains * 3)
-  const perDozen = shaft.dozen + insert.extra + fletch.extra
+  const match = bestSize(shaft, spine)
+  const size = match.size
+  const grains = Math.round(size.gpi * b.arrowLength + Number(b.point) + front.grains + 8 + fletch.grains * 3)
+  const shaftsPerDozen = shaft.unit === '6-pack' ? shaft.price * 2 : shaft.price
+  const perDozen = shaftsPerDozen + BUILD_FEE + front.extra + fletch.extra
   const price = b.qty === '12' ? perDozen : Math.round(perDozen / 2 + 5)
+  // Shafts that fit come first.
+  const rank = { fits: 0, close: 1, off: 2 }
+  const listed = arrowModels
+    .map((m) => ({ model: m, ...bestSize(m, spine) }))
+    .sort((x, y) => rank[x.fit] - rank[y.fit])
 
   return (
     <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6 md:py-16">
@@ -196,55 +163,42 @@ export default function ArrowBuilder() {
           <div className="bg-card space-y-4 rounded-xl border p-5 shadow-sm sm:p-6">
             <h2 className="text-primary text-xl font-extrabold">2. Your shaft</h2>
             <p className="text-muted-foreground text-sm">
-              Your setup needs about a <span className="text-foreground font-bold">{spine}</span> spine. Shafts that
-              come in that spine are marked "Fits".
+              Your setup needs about a <span className="text-foreground font-bold">{spine}</span> spine. These are
+              real Easton and Carbon Express arrows; the ones that come in your spine are marked "Fits".
             </p>
             <div className="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Shaft">
-              {shafts.map((s) => {
-                const fits = (s.spines as readonly number[]).includes(spine)
-                const selected = s.id === b.shaft
-                return (
-                  <button
-                    key={s.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={selected}
-                    onClick={() => set({ shaft: s.id })}
-                    className={cn(
-                      'rounded-xl border-2 p-4 text-left transition-all duration-200',
-                      'focus-visible:ring-ring/50 focus-visible:ring-[3px] focus-visible:outline-none',
-                      selected ? 'border-primary bg-secondary shadow-md' : 'hover:border-accent hover:-translate-y-0.5',
-                    )}
-                  >
-                    <span className="flex items-start justify-between gap-2">
-                      <span className="font-display text-primary font-bold">{s.name}</span>
-                      <span
-                        className={cn(
-                          'shrink-0 rounded-full px-2 py-0.5 text-xs font-bold',
-                          fits ? 'bg-accent text-accent-foreground' : 'bg-muted text-muted-foreground',
-                        )}
-                      >
-                        {fits ? 'Fits' : 'No exact spine'}
-                      </span>
-                    </span>
-                    <span className="text-muted-foreground mt-1 block text-sm">{s.blurb}</span>
-                    <span className="text-muted-foreground mt-2 block text-xs">
-                      {s.diameter} · spines {s.spines.join(', ')} · ${s.dozen} a dozen
-                    </span>
-                  </button>
-                )
-              })}
+              {listed.map((r) => (
+                <ShaftCard
+                  key={r.model.id}
+                  r={r}
+                  selected={r.model.id === b.shaft}
+                  onPick={() => set({ shaft: r.model.id, front: 0 })}
+                />
+              ))}
             </div>
-            <OptionGroup
-              label="Insert"
-              value={b.insert}
-              onChange={(v) => set({ insert: v })}
-              choices={(Object.keys(inserts) as InsertId[]).map((k) => ({
-                value: k,
-                label: inserts[k].label,
-                hint: inserts[k].hint,
-              }))}
-            />
+            <p className="text-muted-foreground text-xs">
+              Specs from the makers' published spec tables. Prices are examples. TrueSpine is a class project and
+              isn't affiliated with Easton or Carbon Express.
+            </p>
+            {shaft.frontEnds.length > 1 ? (
+              <OptionGroup
+                label="Insert"
+                help="The part glued into the front of the shaft. Heavier ones hit harder."
+                columns={3}
+                value={String(b.front)}
+                onChange={(v) => set({ front: Number(v) })}
+                choices={shaft.frontEnds.map((f, i) => ({
+                  value: String(i),
+                  label: f.label,
+                  hint: f.extra ? `+$${f.extra}` : undefined,
+                }))}
+              />
+            ) : (
+              <p className="text-sm">
+                <span className="font-semibold">Front end: </span>
+                {front.label}. <span className="text-muted-foreground">Points: {shaft.points}.</span>
+              </p>
+            )}
           </div>
 
           {/* Step 3 */}
@@ -288,24 +242,27 @@ export default function ArrowBuilder() {
             length={b.arrowLength}
           />
           <dl className="divide-y text-sm">
-            <Row label="Spine" value={String(chosenSpine)} />
-            <Row label="Shaft" value={shaft.name} />
+            <Row label="Shaft" value={arrowLabel(shaft)} />
+            <Row label="Material" value={shaft.material} />
+            <Row label={shaft.material === 'Aluminum' ? 'Size' : 'Spine'} value={sizeLabel(size)} />
             <Row label="Length" value={`${b.arrowLength} in`} />
-            <Row label="Point" value={`${b.point} gr, ${insert.label.toLowerCase()} insert`} />
+            <Row label="Point" value={`${b.point} gr`} />
+            <Row label="Front end" value={front.label} />
             <Row label="Fletching" value={fletch.label} />
             <Row label="Arrow weight" value={`About ${grains} gr`} />
             <Row label="Price" value={`$${price} for ${b.qty}`} />
           </dl>
-          {exact ? (
+          {match.fit === 'fits' ? (
             <p className="flex gap-2 text-sm">
               <CheckCircle2 className="text-primary mt-0.5 size-4 shrink-0" aria-hidden="true" />
-              This shaft comes in the {spine} spine your bow needs.
+              The {arrowLabel(shaft)} {sizeLabel(size)} fits the {spine} spine your bow needs.
             </p>
           ) : (
             <p className="flex gap-2 text-sm">
               <AlertTriangle className="text-highlight mt-0.5 size-4 shrink-0" aria-hidden="true" />
-              {shaft.name} doesn't come in a {spine} spine, so we'd use {chosenSpine}, the closest. Pick a shaft marked
-              "Fits" for the best flight.
+              {arrowLabel(shaft)} doesn't come in a {spine} spine. The closest is {sizeLabel(size)}
+              {match.fit === 'off' ? ', which is too far off to fly well' : ''}. Pick a shaft marked "Fits" for the
+              best flight.
             </p>
           )}
           <Button size="lg" variant="accent" className="w-full" onClick={() => setAdded(true)}>
@@ -323,6 +280,52 @@ export default function ArrowBuilder() {
         </aside>
       </div>
     </section>
+  )
+}
+
+function ShaftCard({
+  r,
+  selected,
+  onPick,
+}: {
+  r: SizeMatch & { model: ArrowModel }
+  selected: boolean
+  onPick: () => void
+}) {
+  const m = r.model
+  const badge = { fits: `Fits: ${r.size.size}`, close: `Close: ${r.size.size}`, off: 'No size fits' }[r.fit]
+  return (
+    <button
+      type="button"
+      role="radio"
+      aria-checked={selected}
+      onClick={onPick}
+      className={cn(
+        'rounded-xl border-2 p-4 text-left transition-all duration-200',
+        'focus-visible:ring-ring/50 focus-visible:ring-[3px] focus-visible:outline-none',
+        selected ? 'border-primary bg-secondary shadow-md' : 'hover:border-accent hover:-translate-y-0.5',
+        r.fit === 'off' && !selected && 'opacity-70',
+      )}
+    >
+      <span className="flex items-start justify-between gap-2">
+        <span>
+          <span className="text-muted-foreground block text-xs font-semibold uppercase">{m.brand}</span>
+          <span className="font-display text-primary font-bold">{m.name}</span>
+        </span>
+        <span
+          className={cn(
+            'shrink-0 rounded-full px-2 py-0.5 text-xs font-bold',
+            r.fit === 'fits' ? 'bg-accent text-accent-foreground' : 'bg-muted text-muted-foreground',
+          )}
+        >
+          {badge}
+        </span>
+      </span>
+      <span className="text-muted-foreground mt-1 block text-sm">{m.blurb}</span>
+      <span className="text-muted-foreground mt-2 block text-xs">
+        {m.material} · {m.form === 'Arrows' ? 'ready to shoot' : 'shafts'} · ${m.price} {m.unit}
+      </span>
+    </button>
   )
 }
 

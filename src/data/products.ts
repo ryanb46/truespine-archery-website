@@ -1,5 +1,7 @@
+import { arrowLabel, arrowModels, sizeLabel, type ArrowModel } from '@/data/arrows'
+
 // One list drives every product card and product page on the site.
-// To add a product, add an entry here. Prices are demo prices: the shop takes no real orders yet.
+// To add a product, add an entry here. Real arrow models live in arrows.ts and are added at the end. Prices are demo prices: the shop takes no real orders yet.
 
 export type BowType = 'recurve' | 'compound' | 'traditional' | 'any'
 
@@ -76,7 +78,7 @@ export const products: Product[] = [
     category: 'Beginner bundles',
     bowTypes: ['recurve'],
     summary:
-      'A Southwest Archery takedown recurve at your draw weight, 6 fitted Vector carbon arrows, an armguard, a finger tab and a quick-start guide.',
+      'A Southwest Archery takedown recurve at your draw weight, 6 fitted Easton Vector arrows, an armguard, a finger tab and a quick-start guide.',
     price: 189,
     unit: 'per bundle',
     highlight: 'Great first bow',
@@ -88,7 +90,7 @@ export const products: Product[] = [
     includes: [
       'Southwest Archery takedown recurve, riser and limbs',
       'Bowstring and stringer tool',
-      '6 Vector carbon arrows, spined for your draw weight',
+      '6 Easton Vector arrows, spined for your draw weight',
       'Armguard and leather finger tab',
       'Quick-start guide and a free video fit check',
     ],
@@ -134,76 +136,6 @@ export const products: Product[] = [
     ],
     includes: ['Riser, limbs and string', 'Stringer tool'],
     fitTip: 'Draw weight is marked at a 28 in draw. If your draw is longer, the bow pulls about 2 lb heavier per inch.',
-  },
-  {
-    id: 'vector-carbon-arrows',
-    name: 'Vector carbon arrows, 6-pack',
-    category: 'Arrows',
-    bowTypes: ['recurve', 'compound'],
-    summary: 'Ready-to-shoot carbon arrows for practice and beginners, cut to your length before they ship.',
-    price: 39,
-    unit: '6-pack',
-    options: [
-      { name: 'Spine', values: ['900', '800', '700', '600', '500'], help: 'Lighter bows need a higher number (a weaker spine).' },
-      { name: 'Vane color', values: ['Gold and navy', 'Red and white', 'Blue and white'] },
-    ],
-    includes: ['6 carbon arrows with vanes, nocks and 100 gr field points'],
-  },
-  {
-    id: 'carbon-target-shafts',
-    name: 'Carbon target shafts, dozen',
-    category: 'Shafts',
-    bowTypes: ['recurve', 'compound'],
-    summary: 'Raw carbon shafts for building your own target arrows. Uncut, no vanes or points.',
-    price: 89,
-    unit: 'a dozen',
-    options: [{ name: 'Spine', values: ['800', '700', '600', '500', '400'] }],
-    specs: [
-      { label: 'Inside diameter', value: '.244 in' },
-      { label: 'Length', value: '32 in, uncut' },
-      { label: 'Weight', value: 'About 8.5 grains per inch (600 spine)' },
-    ],
-    fitTip: 'Raw shafts are for archers who fletch their own. Want them built? Use the Arrow Builder instead.',
-  },
-  {
-    id: 'carbon-hunting-shafts',
-    name: 'Carbon hunting shafts, dozen',
-    category: 'Shafts',
-    bowTypes: ['compound', 'traditional'],
-    summary: 'Thicker-walled raw shafts that hold up to hunting and hit harder.',
-    price: 119,
-    unit: 'a dozen',
-    options: [{ name: 'Spine', values: ['400', '340', '300'] }],
-    specs: [
-      { label: 'Inside diameter', value: '.246 in' },
-      { label: 'Length', value: '32 in, uncut' },
-      { label: 'Weight', value: 'About 9.5 grains per inch (340 spine)' },
-    ],
-  },
-  {
-    id: 'small-diameter-shafts',
-    name: 'Small-diameter carbon shafts, dozen',
-    category: 'Shafts',
-    bowTypes: ['compound'],
-    summary: 'Skinny shafts that drift less in the wind and push deeper. For experienced archers.',
-    price: 149,
-    unit: 'a dozen',
-    options: [{ name: 'Spine', values: ['400', '350', '300', '250'] }],
-    specs: [
-      { label: 'Inside diameter', value: '.204 in' },
-      { label: 'Length', value: '32 in, uncut' },
-    ],
-    fitTip: 'Small-diameter shafts need matching .204 inserts and points.',
-  },
-  {
-    id: 'aluminum-youth-shafts',
-    name: 'Aluminum youth shafts, dozen',
-    category: 'Shafts',
-    bowTypes: ['recurve'],
-    summary: 'Tough, low-cost aluminum shafts for young archers and school programs.',
-    price: 59,
-    unit: 'a dozen',
-    options: [{ name: 'Size', values: ['1416', '1516', '1616'], help: 'The first two digits are the diameter, the last two the wall thickness.' }],
   },
   {
     id: 'aluminum-inserts',
@@ -300,6 +232,47 @@ export const products: Product[] = [
     includes: ['6 nocks', '12 spare vanes', 'String wax', 'Rubber arrow puller'],
   },
 ]
+
+/** Turns a real arrow model into a shop product. */
+function arrowProduct(m: ArrowModel): Product {
+  const spines = m.sizes.map((x) => x.spine)
+  return {
+    id: m.id,
+    name: `${arrowLabel(m)} ${m.form === 'Arrows' ? 'arrows' : 'shafts'}`,
+    category: m.form,
+    bowTypes: m.use.includes('hunting') ? ['compound', 'traditional'] : ['recurve', 'compound'],
+    summary: m.blurb,
+    price: m.price,
+    unit: m.unit,
+    highlight: m.material === 'Aluminum' ? 'Aluminum' : m.material === 'Carbon-aluminum' ? 'Carbon-aluminum' : undefined,
+    options: [
+      {
+        name: m.material === 'Aluminum' ? 'Size' : 'Spine',
+        values: m.sizes.map(sizeLabel),
+        help: 'Lower spine numbers are stiffer. The TrueFit Quiz or Arrow Builder picks the right one for you.',
+      },
+      ...(m.frontEnds.length > 1 ? [{ name: 'Insert', values: m.frontEnds.map((f) => f.label) }] : []),
+    ],
+    includes:
+      m.form === 'Arrows'
+        ? [`${m.unit === '6-pack' ? 6 : 12} fletched ${arrowLabel(m)} arrows`, m.frontEnds[0].label]
+        : [`${m.unit === '6-pack' ? 6 : 12} uncut ${arrowLabel(m)} shafts`, m.frontEnds[0].label],
+    specs: [
+      { label: 'Maker', value: m.brand },
+      { label: 'Material', value: m.material },
+      { label: 'Spines', value: `${Math.max(...spines)} to ${Math.min(...spines)}` },
+      {
+        label: 'Weight',
+        value: `${Math.min(...m.sizes.map((x) => x.gpi))} to ${Math.max(...m.sizes.map((x) => x.gpi))} grains per inch`,
+      },
+      { label: 'Points', value: m.points },
+      { label: 'Straightness', value: m.straightness },
+    ],
+    fitTip: `Specs from ${m.brand}'s published spec table. Price is a demo price; TrueSpine is not affiliated with ${m.brand}.`,
+  }
+}
+
+products.push(...arrowModels.map(arrowProduct))
 
 /** The order categories appear in the shop's filter. */
 export const shopSections: { label: string; categories: Category[] }[] = [
