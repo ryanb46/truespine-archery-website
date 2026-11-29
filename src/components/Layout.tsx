@@ -9,7 +9,11 @@ export function Layout() {
 
   // Start each new page at the top, unless the link points to a section.
   useEffect(() => {
-    if (!hash) window.scrollTo(0, 0)
+    if (!hash) {
+      window.scrollTo(0, 0)
+      return
+    }
+    document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView()
   }, [pathname, hash])
 
   return (

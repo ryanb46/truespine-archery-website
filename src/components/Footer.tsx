@@ -27,7 +27,7 @@ export function Footer() {
           <ul className="text-primary-foreground/80 space-y-2 text-sm">
             <li><Link className="inline-block transition-all duration-200 hover:translate-x-1 hover:text-accent" to="/quiz">TrueFit Quiz</Link></li>
             <li><Link className="inline-block transition-all duration-200 hover:translate-x-1 hover:text-accent" to="/builder">Arrow Builder</Link></li>
-            <li><Link className="inline-block transition-all duration-200 hover:translate-x-1 hover:text-accent" to="/shop">Shop preview</Link></li>
+            <li><Link className="inline-block transition-all duration-200 hover:translate-x-1 hover:text-accent" to="/shop">Shop</Link></li>
             <li><Link className="inline-block transition-all duration-200 hover:translate-x-1 hover:text-accent" to="/clubs">Clubs & schools</Link></li>
           </ul>
         </div>

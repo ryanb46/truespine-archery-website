@@ -22,15 +22,25 @@ export function ProductArt({ product }: { product: Product }) {
   }
 
   const Art =
-    product.id === 'custom-carbon-dozen'
+    product.id === 'custom-carbon-dozen' || product.category === 'Arrows'
       ? CarbonArrowsArt
       : product.id === 'hunting-arrow-half-dozen'
         ? HuntingArrowsArt
-        : product.id === 'fit-check-accessories' || product.category === 'Accessories'
+        : product.category === 'Accessories'
           ? AccessoryKitArt
-          : product.category === 'Custom arrows'
-            ? CarbonArrowsArt
-            : RecurveBundleArt
+          : product.category === 'Shafts'
+            ? ShaftsArt
+            : product.category === 'Inserts'
+              ? InsertsArt
+              : product.category === 'Points'
+                ? product.id === 'fixed-broadheads'
+                  ? BroadheadsArt
+                  : PointsArt
+                : product.category === 'Nocks'
+                  ? NocksArt
+                  : product.category === 'Custom arrows'
+                    ? CarbonArrowsArt
+                    : RecurveBundleArt
 
   return (
     <svg
@@ -292,6 +302,123 @@ function AccessoryKitArt() {
         <text x="31" y="32" textAnchor="middle" fontFamily="Archivo, Inter, sans-serif" fontWeight="800" fontSize="10" fill="#13294b">
           CHECK
         </text>
+      </g>
+    </>
+  )
+}
+
+/** A soft workbench background shared by the parts illustrations. */
+function Bench({ label }: { label: string }) {
+  return (
+    <>
+      <defs>
+        <linearGradient id="bench-bg" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#eef3fa" />
+          <stop offset="100%" stopColor="#dbe6f3" />
+        </linearGradient>
+      </defs>
+      <rect width="320" height="180" fill="url(#bench-bg)" />
+      <rect y="150" width="320" height="30" fill="#c9d7e9" />
+      <g transform="translate(18 18)">
+        <rect width={label.length * 7 + 20} height="22" rx="6" fill={NAVY} />
+        <text x="10" y="15" fontFamily="Archivo, Inter, sans-serif" fontWeight="800" fontSize="11" fill="#ffffff">
+          {label}
+        </text>
+      </g>
+    </>
+  )
+}
+
+function ShaftsArt() {
+  return (
+    <>
+      <defs>
+        <CarbonPattern />
+      </defs>
+      <Bench label="RAW SHAFTS" />
+      {/* A bundle of bare shafts: no vanes, no points */}
+      <g transform="translate(160 100) rotate(-10)">
+        {[-24, -16, -8, 0, 8, 16, 24].map((y) => (
+          <g key={y}>
+            <line x1="-125" y1={y} x2="125" y2={y} stroke="url(#carbon)" strokeWidth="5" strokeLinecap="round" />
+            <line x1="-120" y1={y - 1} x2="120" y2={y - 1} stroke="#fff" strokeOpacity="0.3" strokeWidth="1" />
+          </g>
+        ))}
+        {/* Rubber bands holding the bundle */}
+        <rect x="-70" y="-30" width="8" height="60" rx="3" fill={RED} />
+        <rect x="62" y="-30" width="8" height="60" rx="3" fill={RED} />
+      </g>
+    </>
+  )
+}
+
+function InsertsArt() {
+  return (
+    <>
+      <Bench label="INSERTS" />
+      <g transform="translate(70 70)">
+        {[0, 1, 2, 3, 4, 5].map((i) => (
+          <g key={i} transform={`translate(${(i % 3) * 66} ${Math.floor(i / 3) * 44})`}>
+            {/* Threaded insert: a short cylinder with a lip */}
+            <rect x="0" y="0" width="44" height="14" rx="3" fill={i % 2 ? '#c9a227' : '#b7bec8'} stroke="#4b5260" strokeWidth="0.8" />
+            <rect x="40" y="-3" width="8" height="20" rx="2" fill={i % 2 ? '#c9a227' : '#b7bec8'} stroke="#4b5260" strokeWidth="0.8" />
+            <path d="M6 2v10M12 2v10M18 2v10M24 2v10" stroke="#4b5260" strokeOpacity="0.4" strokeWidth="1" />
+          </g>
+        ))}
+      </g>
+    </>
+  )
+}
+
+function PointsArt() {
+  return (
+    <>
+      <Bench label="POINTS" />
+      <g transform="translate(64 64)">
+        {[0, 1, 2, 3, 4, 5].map((i) => (
+          <g key={i} transform={`translate(${(i % 3) * 70} ${Math.floor(i / 3) * 48})`}>
+            {/* Screw-in field point: thread, body and a bullet tip */}
+            <rect x="0" y="4" width="14" height="8" fill="#8b93a0" />
+            <path d="M0 6h14M0 10h14" stroke="#4b5260" strokeWidth="0.8" />
+            <path d="M14 1 h22 l14 7 l-14 7 h-22 z" fill="#d5dae1" stroke="#4b5260" strokeWidth="0.9" />
+          </g>
+        ))}
+      </g>
+    </>
+  )
+}
+
+function BroadheadsArt() {
+  return (
+    <>
+      <Bench label="BROADHEADS" />
+      <g transform="translate(70 92)">
+        {[0, 1, 2].map((i) => (
+          <g key={i} transform={`translate(${i * 70} 0) rotate(-90)`}>
+            <rect x="-16" y="-3" width="16" height="6" fill="#6b7380" />
+            <path d="M0 -14 L40 0 L0 14 z" fill="#dfe3e8" stroke="#4b5260" strokeWidth="1" />
+            <path d="M0 0 L40 0" stroke="#4b5260" strokeWidth="1" />
+            <path d="M4 -6 L28 0 L4 6" fill="none" stroke={RED} strokeWidth="1.5" />
+          </g>
+        ))}
+      </g>
+    </>
+  )
+}
+
+function NocksArt() {
+  const colors = [GOLD, RED, BLUE, '#ffffff', '#1d2129', GOLD, RED, BLUE]
+  return (
+    <>
+      <Bench label="NOCKS" />
+      <g transform="translate(58 70)">
+        {colors.map((c, i) => (
+          <g key={i} transform={`translate(${(i % 4) * 56} ${Math.floor(i / 4) * 50})`}>
+            {/* A press-fit nock: shank plus the slotted throat */}
+            <rect x="0" y="12" width="10" height="20" rx="2" fill={c} stroke={NAVY} strokeWidth="0.8" />
+            <path d="M-3 12 v-12 h6 v8 h4 v-8 h6 v12 z" fill={c} stroke={NAVY} strokeWidth="0.8" />
+          </g>
+        ))}
       </g>
     </>
   )
