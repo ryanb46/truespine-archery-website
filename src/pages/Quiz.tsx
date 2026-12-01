@@ -16,6 +16,9 @@ import {
   bowLabels,
   buildProfile,
   drawLengthFromSpan,
+  formatInches,
+  parseInches,
+  pointChoices,
   saveProfile,
   spineFor,
   usesFor,
@@ -31,7 +34,9 @@ import { usePageTitle } from '@/lib/usePageTitle'
 
 const screens = ['Your shooting', 'About you', 'Your measurements'] as const
 
-type Draft = Partial<Omit<QuizAnswers, 'drawLength' | 'drawWeight'>> & {
+type Draft = Partial<Omit<QuizAnswers, 'drawLength' | 'drawWeight' | 'pointWeight'>> & {
+  /** Grains as a string, or 'auto' to let us pick. */
+  point?: string
   lengthMode?: 'span' | 'known'
   lengthInput?: string
   weightInput?: string
@@ -47,10 +52,11 @@ function readDrawWeight(d: Draft): number | null {
 
 /** Turns the draw length box into inches, or null when it is empty or out of range. */
 function readDrawLength(d: Draft): number | null {
-  const n = Number(d.lengthInput)
-  if (!d.lengthInput || Number.isNaN(n)) return null
+  // Accepts quarter inches typed either way: "29 1/4" or "29.25".
+  const n = parseInches(d.lengthInput)
+  if (n === null) return null
   if (d.lengthMode === 'span') return n >= 40 && n <= 90 ? drawLengthFromSpan(n) : null
-  return n >= 14 && n <= 34 ? Math.round(n * 2) / 2 : null
+  return n >= 14 && n <= 34 ? n : null
 }
 
 export default function Quiz() {
@@ -76,7 +82,13 @@ export default function Quiz() {
       window.scrollTo({ top: 0, behavior: 'smooth' })
       return
     }
-    const answers = { ...d, drawLength, drawWeight: d.weightUnsure || noBow ? null : drawWeight } as QuizAnswers
+    const pointWeight = d.experience === '3-plus' && d.point && d.point !== 'auto' ? Number(d.point) : undefined
+    const answers = {
+      ...d,
+      drawLength,
+      drawWeight: d.weightUnsure || noBow ? null : drawWeight,
+      pointWeight,
+    } as QuizAnswers
     const profile = buildProfile(answers)
     saveProfile(profile)
     setResult(profile)
@@ -131,7 +143,7 @@ export default function Quiz() {
             <OptionGroup<Discipline>
               label="1. What do you want to shoot?"
               value={d.discipline}
-              onChange={(v) => set({ discipline: v, venue: v === 'target' ? d.venue : undefined })}
+              onChange={(v) => set({ discipline: v, venue: v === 'target' ? d.venue : undefined, point: undefined })}
               choices={[
                 { value: 'target', label: 'Target', hint: 'Paper or foam targets at a range' },
                 { value: '3d', label: '3D', hint: 'Life-size foam animals on a course' },
@@ -151,7 +163,7 @@ export default function Quiz() {
                 <select
                   id="venue"
                   value={d.venue ?? ''}
-                  onChange={(e) => set({ venue: (e.target.value || undefined) as Venue | undefined })}
+                  onChange={(e) => set({ venue: (e.target.value || undefined) as Venue | undefined, point: undefined })}
                   className="border-input bg-card focus-visible:ring-ring/50 h-12 w-full rounded-lg border-2 px-3 text-base font-semibold focus-visible:ring-[3px] focus-visible:outline-none"
                 >
                   <option value="">Choose one</option>
@@ -188,6 +200,21 @@ export default function Quiz() {
                 { value: '3-plus', label: '3 years or more' },
               ]}
             />
+            {d.experience === '3-plus' && d.discipline && (
+              <div className="bg-secondary rounded-lg p-4">
+                <OptionGroup<string>
+                  label="Pick your point weight"
+                  help="Since you've been shooting a while, choose the point (the tip of the arrow) you like, in grains. A heavier point makes the arrow act weaker, so we size a stiffer spine to match. Skip it and we'll pick one."
+                  columns={4}
+                  value={d.point ?? 'auto'}
+                  onChange={(v) => set({ point: v })}
+                  choices={[
+                    { value: 'auto', label: 'Pick for me' },
+                    ...pointChoices(d.discipline, d.venue).map((g) => ({ value: String(g), label: `${g} gr` })),
+                  ]}
+                />
+              </div>
+            )}
             <OptionGroup<AgeGroup>
               label="4. Who is the archer?"
               value={d.age}
@@ -225,11 +252,9 @@ export default function Quiz() {
                   <Label htmlFor="span">Arm span, in inches</Label>
                   <Input
                     id="span"
-                    type="number"
-                    inputMode="decimal"
-                    min={40}
-                    max={90}
-                    placeholder="For example 70"
+                    type="text"
+                    autoComplete="off"
+                    placeholder="For example 70 or 70 1/2"
                     value={d.lengthInput ?? ''}
                     onChange={(e) => set({ lengthInput: e.target.value })}
                   />
@@ -237,26 +262,32 @@ export default function Quiz() {
                     <p className="text-destructive text-sm">Enter an arm span between 40 and 90 inches.</p>
                   )}
                   {drawLength && (
-                    <p className="text-sm font-semibold">Your draw length is about {drawLength} in.</p>
+                    <p className="text-sm font-semibold">Your draw length is about {formatInches(drawLength)} in.</p>
                   )}
                 </div>
               )}
               {d.lengthMode === 'known' && (
                 <div className="bg-secondary space-y-3 rounded-lg p-4">
                   <Label htmlFor="draw">Draw length, in inches</Label>
+                  <p id="draw-help" className="text-muted-foreground text-sm">
+                    Quarter inches are fine. Type 29 1/4 or 29.25.
+                  </p>
                   <Input
                     id="draw"
-                    type="number"
-                    inputMode="decimal"
-                    min={14}
-                    max={34}
-                    step={0.5}
-                    placeholder="For example 28"
+                    type="text"
+                    autoComplete="off"
+                    aria-describedby="draw-help"
+                    placeholder="For example 28 or 29 1/4"
                     value={d.lengthInput ?? ''}
                     onChange={(e) => set({ lengthInput: e.target.value })}
                   />
                   {d.lengthInput && !drawLength && (
-                    <p className="text-destructive text-sm">Enter a draw length between 14 and 34 inches.</p>
+                    <p className="text-destructive text-sm">
+                      Enter a draw length between 14 and 34 inches, like 28, 29 1/4 or 29.25.
+                    </p>
+                  )}
+                  {drawLength && (
+                    <p className="text-sm font-semibold">Got it: {formatInches(drawLength)} in.</p>
                   )}
                 </div>
               )}
@@ -339,7 +370,7 @@ function matches(p: FitProfile, hadBow: boolean): Product[] {
 
 function Results({ profile, hadBow, onRestart }: { profile: FitProfile; hadBow: boolean; onRestart: () => void }) {
   const stats = [
-    { label: 'Draw length', value: `${profile.drawLength} in`, note: 'How far you pull the string back' },
+    { label: 'Draw length', value: `${formatInches(profile.drawLength)} in`, note: 'How far you pull the string back' },
     {
       label: hadBow ? 'Your draw weight' : 'Recommended draw weight',
       value: `About ${profile.drawWeight} lb`,
@@ -347,7 +378,7 @@ function Results({ profile, hadBow, onRestart }: { profile: FitProfile; hadBow: 
     },
     {
       label: 'Arrow length',
-      value: `${profile.arrowLength} in`,
+      value: `${formatInches(profile.arrowLength)} in`,
       note:
         profile.bow !== 'compound'
           ? 'About your draw length, so the point clears the riser'
@@ -358,7 +389,7 @@ function Results({ profile, hadBow, onRestart }: { profile: FitProfile; hadBow: 
     {
       label: 'Starting arrow spine',
       value: String(profile.spine),
-      note: `For ${profile.pointWeight} gr points. Lower numbers are stiffer.`,
+      note: `For ${profile.pointChosen ? 'the ' : ''}${profile.pointWeight} gr points${profile.pointChosen ? ' you picked' : ''}. Lower numbers are stiffer.`,
     },
   ]
 
@@ -402,9 +433,11 @@ function Results({ profile, hadBow, onRestart }: { profile: FitProfile; hadBow: 
       <h2 className="text-primary mt-12 text-2xl font-extrabold">Real arrows that fit you</h2>
       <p className="text-muted-foreground mt-2 max-w-2xl">
         Sized the way Easton's charts work, for a {profile.drawWeight} lb {bowLabels[profile.bow].toLowerCase()},{' '}
-        {profile.arrowLength} in arrows{profile.venue ? `, ${venueLabels[profile.venue]}` : ''}
+        {formatInches(profile.arrowLength)} in arrows{profile.venue ? `, ${venueLabels[profile.venue]}` : ''}
         {profile.level ? ` and ${profile.level === 'beginner' ? 'a newer archer' : `an ${profile.level} archer`}` : ''}.
-        Fat indoor shafts are sized for the heavy points they shoot.
+        {profile.pointChosen
+          ? `Every arrow is sized for your ${profile.pointWeight} gr points. Click one to pick your fletching.`
+          : 'Fat indoor shafts are sized for the heavy points they shoot. Click an arrow to pick your fletching.'}
       </p>
       <RealArrows profile={profile} />
 
@@ -427,7 +460,7 @@ const venueLabels: Record<Venue, string> = {
 function RealArrows({ profile }: { profile: FitProfile }) {
   const picks = recommendArrows(
     profile,
-    { uses: usesFor(profile.discipline, profile.venue), level: profile.level },
+    { uses: usesFor(profile.discipline, profile.venue), level: profile.level, fixedPoint: profile.pointChosen },
     spineFor,
   )
   if (picks.length === 0) {
@@ -447,7 +480,7 @@ function RealArrows({ profile }: { profile: FitProfile }) {
         {picks.map(({ model, size, fit, point }, i) => (
           <li key={model.id}>
             <Link
-              to={`/shop/${model.id}`}
+              to={`/shop/${model.id}?size=${encodeURIComponent(size.size)}&point=${point}`}
               className="hover-lift bg-card focus-visible:ring-ring/50 group block h-full overflow-hidden rounded-xl border shadow-sm focus-visible:ring-[3px] focus-visible:outline-none"
             >
               <div className="aspect-[16/9] overflow-hidden">
@@ -490,6 +523,9 @@ function RealArrows({ profile }: { profile: FitProfile }) {
                   </dd>
                 </div>
               </dl>
+              <p className="text-primary group-hover:text-highlight mt-4 text-sm font-bold transition-colors">
+                Choose fletching and add to cart →
+              </p>
               </div>
             </Link>
           </li>

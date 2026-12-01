@@ -783,7 +783,12 @@ export function rate(m: ArrowModel, s: Setup, spineFor: (s: Setup) => number, us
   return { model: m, spine, point, ...bestSize(m, spine) }
 }
 
-export type Shooting = { uses: ArrowUse[]; level?: Level }
+export type Shooting = {
+  uses: ArrowUse[]
+  level?: Level
+  /** The archer picked their point weight, so rate every shaft with it instead of the shaft's usual point. */
+  fixedPoint?: boolean
+}
 
 /**
  * Real models that come in the right spine and are made for this bow, this kind of shooting and this archer.
@@ -798,7 +803,7 @@ export function recommendArrows(s: Setup, shooting: Shooting, spineFor: (s: Setu
         m.use.some((u) => shooting.uses.includes(u)) &&
         (!shooting.level || m.levels.includes(shooting.level)),
     )
-    .map((m) => rate(m, s, spineFor))
+    .map((m) => rate(m, s, spineFor, !shooting.fixedPoint))
     .filter((r) => r.fit !== 'off')
     .sort(
       (a, b) =>

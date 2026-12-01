@@ -20,6 +20,8 @@ export type QuizAnswers = {
   drawLength: number
   /** Peak draw weight in pounds, or null when they don't know or have no bow yet. */
   drawWeight: number | null
+  /** Point weight in grains. Only asked of archers with 3+ years; left out, we pick one. */
+  pointWeight?: number
 }
 
 /** The saved fit that the Arrow Builder reads. */
@@ -29,6 +31,8 @@ export type FitProfile = {
   drawWeight: number
   arrowLength: number
   pointWeight: number
+  /** True when the archer picked the point weight, so recommendations keep it instead of a shaft's usual point. */
+  pointChosen?: boolean
   spine: number
   discipline: Discipline
   venue?: Venue
@@ -45,6 +49,36 @@ export function usesFor(discipline: Discipline, venue?: Venue): ArrowUse[] {
   if (discipline === '3d') return ['3d']
   if (discipline === 'hunting') return ['hunting']
   return ['outdoor']
+}
+
+/**
+ * Reads inches typed as "29", "29.25", "29 1/4", "29-1/4", "29¼" or "29 1/4 in".
+ * Rounds to the nearest quarter inch. Returns null when it can't read a number.
+ */
+export function parseInches(text: string | undefined): number | null {
+  if (!text) return null
+  const t = text
+    .replace(/¼/g, ' 1/4')
+    .replace(/½/g, ' 1/2')
+    .replace(/¾/g, ' 3/4')
+    .replace(/(inches|inch|in\.?|"|”)\s*$/i, '')
+    .trim()
+  const m = t.match(/^(\d+(?:\.\d+)?|\.\d+)?(?:\s*[-\s]\s*|\s*)?(?:(\d+)\s*\/\s*(\d+))?$/)
+  if (!m || (!m[1] && !m[2])) return null
+  let n = m[1] ? Number(m[1]) : 0
+  if (m[2]) {
+    const den = Number(m[3])
+    if (!den) return null
+    n += Number(m[2]) / den
+  }
+  return Number.isFinite(n) ? Math.round(n * 4) / 4 : null
+}
+
+/** 29.25 becomes "29¼", 28 stays "28". */
+export function formatInches(n: number) {
+  const whole = Math.floor(n)
+  const frac = { 0: '', 0.25: '¼', 0.5: '½', 0.75: '¾' }[Math.round((n - whole) * 4) / 4] ?? ''
+  return `${whole}${frac}`
 }
 
 /** Draw length from arm span: fingertip to fingertip in inches, divided by 2.5, to the nearest half inch. */
@@ -66,7 +100,27 @@ export function arrowLengthFor(
 ) {
   const longIndoor = bow === 'compound' && opts.indoor && opts.level && opts.level !== 'beginner'
   const length = bow === 'compound' && !longIndoor ? drawLength - 1 : drawLength
-  return Math.round(length * 2) / 2
+  return Math.round(length * 4) / 4
+}
+
+/** The point weight we pick when the archer doesn't choose one. */
+export function defaultPointWeight(discipline: Discipline) {
+  return discipline === 'hunting' ? 125 : 100
+}
+
+/**
+ * Point weights an experienced archer can pick from, by kind of shooting.
+ * Indoor target archers run heavy points on fat shafts; outdoor archers run lighter ones; hunters match broadheads.
+ */
+export function pointChoices(discipline: Discipline, venue?: Venue): number[] {
+  if (discipline === 'target') {
+    if (venue === 'indoor') return [100, 120, 150, 200, 250, 300]
+    if (venue === 'outdoor') return [80, 90, 100, 110, 120, 130]
+    return [90, 100, 110, 120, 150, 200]
+  }
+  if (discipline === '3d') return [90, 100, 110, 120, 125, 150]
+  if (discipline === 'hunting') return [100, 125, 150, 175, 200]
+  return [85, 100, 125, 150]
 }
 
 /** A safe starting draw weight when the archer has no bow yet. */
@@ -146,13 +200,15 @@ export function buildProfile(a: QuizAnswers): FitProfile {
   const level = levelFor(a.experience)
   const venue = a.discipline === 'target' ? (a.venue ?? 'both') : undefined
   const arrowLength = arrowLengthFor(a.drawLength, bow, { indoor: venue === 'indoor', level })
-  const pointWeight = a.discipline === 'hunting' ? 125 : 100
+  const pointChosen = a.experience === '3-plus' && Boolean(a.pointWeight)
+  const pointWeight = pointChosen && a.pointWeight ? a.pointWeight : defaultPointWeight(a.discipline)
   return {
     bow,
     drawLength: a.drawLength,
     drawWeight,
     arrowLength,
     pointWeight,
+    pointChosen,
     spine: spineFor({ bow, drawWeight, arrowLength, pointWeight }),
     discipline: a.discipline,
     venue,
