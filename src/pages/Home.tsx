@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, Gauge, PackageCheck, RotateCw, ShieldCheck, Ruler, Wrench, Video } from 'lucide-react'
 
@@ -10,25 +9,30 @@ import { Button } from '@/components/ui/button'
 import { photos, type PhotoId } from '@/data/photos'
 import { products } from '@/data/products'
 import { usePageTitle } from '@/lib/usePageTitle'
-import { cn } from '@/lib/utils'
 
 const steps = [
   {
     icon: Ruler,
     photo: 'coachKid' as PhotoId,
     title: 'Take the TrueFit Quiz',
+    to: '/quiz',
+    cta: 'Start the quiz',
     body: 'Measure your draw length at home in two minutes. We recommend a draw weight and bow class that suit you.',
   },
   {
     icon: Gauge,
     photo: 'recurveParts' as PhotoId,
     title: 'Build your arrows',
+    to: '/builder',
+    cta: 'Open the Arrow Builder',
     body: 'The Arrow Builder works out the right spine for your bow, then you choose shaft, length, points, fletching and nock.',
   },
   {
     icon: PackageCheck,
     photo: 'carbonArrows' as PhotoId,
     title: 'We build and ship',
+    to: '/shop',
+    cta: 'Shop arrows',
     body: 'A technician checks your build, then cuts, fletches and spin-tests every arrow and ships it ready to shoot.',
   },
 ]
@@ -42,7 +46,6 @@ const trust = [
 
 export default function Home() {
   usePageTitle()
-  const [tilted, setTilted] = useState<number[]>([])
 
   return (
     <>
@@ -118,23 +121,15 @@ export default function Home() {
         <div className="mb-10 max-w-2xl">
           <h2 className="text-primary text-3xl font-extrabold sm:text-4xl">How it works</h2>
           <p className="text-muted-foreground mt-3 text-lg">
-            Pro-shop fitting without the drive to a pro shop, in three steps. Tap a step to tilt it.
+            Pro-shop fitting without the drive to a pro shop, in three steps. Tap a step to get started.
           </p>
         </div>
         <ol className="grid gap-6 md:grid-cols-3">
-          {steps.map(({ icon: Icon, photo, title, body }, i) => (
+          {steps.map(({ icon: Icon, photo, title, body, to, cta }, i) => (
             <li key={title}>
-              {/* Click a step to tilt it to the side; click again to straighten it. */}
-              <button
-                type="button"
-                aria-pressed={tilted.includes(i)}
-                onClick={() =>
-                  setTilted((t) => (t.includes(i) ? t.filter((x) => x !== i) : [...t, i]))
-                }
-                className={cn(
-                  'block h-full w-full cursor-pointer rounded-xl text-left transition-transform duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] focus-visible:ring-ring/50 focus-visible:ring-[3px] focus-visible:outline-none',
-                  tilted.includes(i) && (i % 2 === 0 ? '-rotate-3' : 'rotate-3'),
-                )}
+              <Link
+                to={to}
+                className="focus-visible:ring-ring/50 block h-full rounded-xl focus-visible:ring-[3px] focus-visible:outline-none"
               >
                 <div className="group hover-lift bg-card relative h-full overflow-hidden rounded-xl border shadow-sm">
                   <div className="aspect-[16/9] overflow-hidden">
@@ -151,9 +146,13 @@ export default function Home() {
                   <p className="text-highlight text-xs font-bold tracking-widest uppercase">Step {i + 1}</p>
                   <h3 className="mt-1 text-xl font-bold">{title}</h3>
                   <p className="text-muted-foreground mt-2">{body}</p>
+                  <p className="text-primary group-hover:text-highlight mt-4 inline-flex items-center gap-1 font-bold transition-colors">
+                    {cta}
+                    <ArrowRight className="size-4 transition-transform duration-300 group-hover:translate-x-1" aria-hidden="true" />
+                  </p>
                   </div>
                 </div>
-              </button>
+              </Link>
             </li>
           ))}
         </ol>
