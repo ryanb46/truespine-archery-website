@@ -1,14 +1,19 @@
 import { useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, CheckCircle2, ExternalLink, Lightbulb, Minus, Plus, ShoppingCart } from 'lucide-react'
 
+import { ArrowPreview, FletchingOptions, type FletchChoice } from '@/components/FletchingOptions'
 import { OptionGroup } from '@/components/OptionGroup'
 import { ProductArt } from '@/components/ProductArt'
 import { ProductCard } from '@/components/ProductCard'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { arrowModels } from '@/data/arrows'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { arrowModels, getArrowModel, sizeLabel, type ArrowModel } from '@/data/arrows'
+import { BUILD_FEE, defaultFletch, fletchLabel, getFletchLength, pointWeights } from '@/data/fletching'
 import { formatPrice, getProduct, products } from '@/data/products'
+import { formatInches, loadProfile, parseInches, usesFor } from '@/lib/fit'
 import { usePageTitle } from '@/lib/usePageTitle'
 import NotFound from '@/pages/NotFound'
 
@@ -22,21 +27,48 @@ function ProductPage({ id }: { id: string | undefined }) {
   const product = getProduct(id)
   usePageTitle(product?.name ?? 'Product not found')
 
-  // Each option starts unpicked so the shopper makes a real choice.
-  const [picked, setPicked] = useState<Record<string, string>>({})
+  const model = getArrowModel(id)
+  const [params] = useSearchParams()
+
+  // Each option starts unpicked so the shopper makes a real choice, unless the quiz sent their size along.
+  const [picked, setPicked] = useState<Record<string, string>>(() => {
+    const size = model?.sizes.find((x) => x.size === params.get('size'))
+    const first = product?.options?.[0]
+    return size && first ? { [first.name]: sizeLabel(size) } : {}
+  })
   const [qty, setQty] = useState(1)
   const [added, setAdded] = useState(false)
+  const [build, setBuild] = useState(() => (model ? initialBuild(model, params.get('point')) : null))
 
   if (!product) return <NotFound />
 
   const options = product.options ?? []
+  const lengthOk = !build || build.mode === 'stock' || readLength(build.lengthInput) !== null
   const missing = options.filter((o) => !picked[o.name])
+  const fletch = build ? getFletchLength(build.fletch.type, build.fletch.length) : null
+  // Build fee and fletching extras are priced per dozen, so a 6-pack pays half.
+  const packShare = model?.unit === '6-pack' ? 0.5 : 1
+  const buildCost = build && build.mode === 'custom' && fletch ? Math.round((BUILD_FEE + fletch.extra) * packShare) : 0
+  const setBuildPatch = (patch: Partial<Build>) => {
+    setBuild((b) => (b ? { ...b, ...patch } : b))
+    setAdded(false)
+  }
   const related = products.filter((p) => p.category === product.category && p.id !== product.id).slice(0, 3)
 
   function addToCart() {
-    if (missing.length > 0) return
+    if (missing.length > 0 || !lengthOk) return
     setAdded(true)
   }
+
+  const buildSummary =
+    build && build.mode === 'custom'
+      ? [
+          `cut to ${formatInches(readLength(build.lengthInput) ?? 0)} in`,
+          `${build.point} gr points`,
+          fletchLabel(build.fletch.type, build.fletch.length, build.fletch.type === 'feathers' ? build.fletch.cut : undefined),
+          `${build.fletch.cock} cock, ${build.fletch.hen} hens, ${build.fletch.nock} nocks`,
+        ]
+      : []
 
   return (
     <>
@@ -96,6 +128,93 @@ function ProductPage({ id }: { id: string | undefined }) {
               </div>
             )}
 
+            {model && build && (
+              <div className="bg-card mt-8 space-y-6 rounded-xl border p-5 shadow-sm">
+                <div>
+                  <h2 className="text-primary text-xl font-extrabold">Customize your arrows</h2>
+                  <p className="text-muted-foreground mt-1 text-sm">
+                    Pick your fletching and we'll cut, glue and fletch them by hand before they ship.
+                  </p>
+                </div>
+                <OptionGroup<Build['mode']>
+                  label="How do you want them?"
+                  value={build.mode}
+                  onChange={(v) => setBuildPatch({ mode: v })}
+                  choices={[
+                    {
+                      value: 'custom',
+                      label: model.form === 'Arrows' ? 'Refletch to my choices' : 'Build them for me',
+                      hint: `Cut, points in, fletched · +$${Math.round((BUILD_FEE + (fletch?.extra ?? 0)) * packShare)}`,
+                    },
+                    {
+                      value: 'stock',
+                      label: model.form === 'Arrows' ? 'As they come' : 'Bare shafts',
+                      hint: model.form === 'Arrows' ? 'Factory vanes' : 'Uncut, no fletching',
+                    },
+                  ]}
+                />
+                {build.mode === 'custom' && (
+                  <>
+                    <ArrowPreview fletch={build.fletch} length={readLength(build.lengthInput) ?? 28} />
+                    <div className="space-y-2">
+                      <Label htmlFor="cut-length" className="font-display text-primary text-lg font-bold">
+                        Arrow length
+                      </Label>
+                      <p className="text-muted-foreground text-sm">
+                        Nock to end of shaft, in inches. Quarter inches are fine: 28 1/4 or 28.25.
+                        {build.fromQuiz && ' Filled in from your TrueFit Quiz.'}
+                      </p>
+                      <Input
+                        id="cut-length"
+                        type="text"
+                        autoComplete="off"
+                        className="max-w-40"
+                        value={build.lengthInput}
+                        onChange={(e) => setBuildPatch({ lengthInput: e.target.value })}
+                      />
+                      {!lengthOk && (
+                        <p className="text-destructive text-sm">Enter a length between 20 and 34 inches.</p>
+                      )}
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="point-weight" className="font-display text-primary text-lg font-bold">
+                        Point weight
+                      </Label>
+                      <p className="text-muted-foreground text-sm">
+                        The tip of the arrow, in grains. Heavier points make the arrow act weaker.
+                      </p>
+                      <select
+                        id="point-weight"
+                        value={build.point}
+                        onChange={(e) => setBuildPatch({ point: e.target.value })}
+                        className="border-input bg-card focus-visible:ring-ring/50 h-12 w-full max-w-40 rounded-lg border-2 px-3 text-base font-semibold focus-visible:ring-[3px] focus-visible:outline-none"
+                      >
+                        {pointWeights.map((g) => (
+                          <option key={g} value={String(g)}>
+                            {g} gr
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <FletchingOptions
+                      value={build.fletch}
+                      onChange={(patch) => setBuildPatch({ fletch: { ...build.fletch, ...patch } })}
+                    />
+                  </>
+                )}
+              </div>
+            )}
+
+            {model && (
+              <p className="mt-6 text-lg font-bold">
+                Total: ${product.price + buildCost}{' '}
+                <span className="text-muted-foreground text-base font-normal">
+                  {product.unit}
+                  {buildCost > 0 && `, with $${buildCost} for the build`}
+                </span>
+              </p>
+            )}
+
             <div className="mt-8 flex flex-wrap items-center gap-4">
               <div className="flex items-center rounded-lg border" role="group" aria-label="Quantity">
                 <Button
@@ -113,7 +232,7 @@ function ProductPage({ id }: { id: string | undefined }) {
                   <Plus />
                 </Button>
               </div>
-              <Button size="lg" variant="accent" onClick={addToCart} aria-disabled={missing.length > 0}>
+              <Button size="lg" variant="accent" onClick={addToCart} aria-disabled={missing.length > 0 || !lengthOk}>
                 <ShoppingCart /> Add to cart
               </Button>
             </div>
@@ -135,6 +254,9 @@ function ProductPage({ id }: { id: string | undefined }) {
                     Added {qty} x {product.name}
                     {options.length > 0 && ` (${options.map((o) => picked[o.name]).join(', ')})`}
                   </p>
+                  {buildSummary.length > 0 && (
+                    <p className="mt-1">Built {buildSummary.join(', ')}.</p>
+                  )}
                   <p className="text-muted-foreground mt-1">
                     This is a pre-launch demo, so no order is placed and nothing is charged.{' '}
                     <Link to="/#signup" className="text-primary font-semibold underline underline-offset-4">
@@ -213,6 +335,36 @@ function ProductPage({ id }: { id: string | undefined }) {
       )}
     </>
   )
+}
+
+type Build = {
+  mode: 'custom' | 'stock'
+  lengthInput: string
+  point: string
+  fletch: FletchChoice
+  fromQuiz: boolean
+}
+
+/** Arrow lengths we cut, in inches. */
+function readLength(text: string) {
+  const n = parseInches(text)
+  return n !== null && n >= 20 && n <= 34 ? n : null
+}
+
+/** Starts the build from the quiz results when there are some, otherwise from the shaft's usual setup. */
+function initialBuild(model: ArrowModel, pointParam: string | null): Build {
+  const fit = loadProfile()
+  const use = fit ? usesFor(fit.discipline, fit.venue).find((u) => model.use.includes(u)) : model.use[0]
+  const bow = fit?.bow ?? model.bows[0]
+  const wanted = Number(pointParam) || (fit?.pointChosen ? fit.pointWeight : undefined) || model.defaultPoint || 100
+  const point = pointWeights.reduce((a, b) => (Math.abs(b - wanted) < Math.abs(a - wanted) ? b : a))
+  return {
+    mode: 'custom',
+    lengthInput: fit ? formatInches(fit.arrowLength) : '28',
+    point: String(point),
+    fletch: { ...defaultFletch(use ?? model.use[0], bow), cut: 'Parabolic', cock: 'gold', hen: 'blue', nock: 'red' },
+    fromQuiz: Boolean(fit),
+  }
 }
 
 function maker(id: string) {
