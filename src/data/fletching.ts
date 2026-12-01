@@ -59,15 +59,65 @@ export function fletchLabel(type: FletchType, length: string, cut?: FeatherCut) 
   return `${length} in ${one}`
 }
 
-/** Fletching and nock colors, using the target ring colors. */
-export const colors = {
-  gold: { label: 'Gold', css: 'var(--target-gold)' },
-  red: { label: 'Red', css: 'var(--target-red)' },
-  blue: { label: 'Blue', css: 'var(--target-blue)' },
-  white: { label: 'White', css: '#ffffff' },
-  black: { label: 'Black', css: '#1d2129' },
-} as const
-export type ColorId = keyof typeof colors
+/**
+ * Fletching and nock colors, in groups like a pro shop's color chart.
+ * Gold, red and blue use the target ring colors from the theme.
+ */
+export const colorGroups = [
+  {
+    label: 'Target colors',
+    colors: {
+      gold: { label: 'Target gold', css: 'var(--target-gold)' },
+      red: { label: 'Target red', css: 'var(--target-red)' },
+      blue: { label: 'Target blue', css: 'var(--target-blue)' },
+      white: { label: 'White', css: '#ffffff' },
+      black: { label: 'Black', css: '#1d2129' },
+    },
+  },
+  {
+    label: 'Bright, easy to see',
+    colors: {
+      'neon-yellow': { label: 'Neon yellow', css: '#e8f700' },
+      'neon-green': { label: 'Neon green', css: '#39e639' },
+      'neon-orange': { label: 'Fluorescent orange', css: '#ff6a13' },
+      'hot-pink': { label: 'Hot pink', css: '#ff2e9a' },
+      'electric-blue': { label: 'Electric blue', css: '#1fa4ff' },
+      lime: { label: 'Lime', css: '#a6e22e' },
+    },
+  },
+  {
+    label: 'Classic',
+    colors: {
+      'dark-red': { label: 'Dark red', css: '#8b1a1a' },
+      orange: { label: 'Orange', css: '#f08a24' },
+      yellow: { label: 'Yellow', css: '#ffd23f' },
+      green: { label: 'Green', css: '#2e8b3e' },
+      navy: { label: 'Navy', css: '#1b2a4a' },
+      purple: { label: 'Purple', css: '#6b3fa0' },
+      teal: { label: 'Teal', css: '#1a9a9a' },
+      silver: { label: 'Silver', css: '#b8bec7' },
+    },
+  },
+  {
+    label: 'Hunting and earth tones',
+    colors: {
+      olive: { label: 'Olive drab', css: '#5b6236' },
+      tan: { label: 'Tan', css: '#c8a97e' },
+      brown: { label: 'Brown', css: '#6b4423' },
+      gray: { label: 'Slate gray', css: '#5f6670' },
+    },
+  },
+] as const
+
+type Group = (typeof colorGroups)[number]
+type ColorsOf<G> = G extends { colors: infer C } ? keyof C & string : never
+export type ColorId = ColorsOf<Group>
+
+/** Every color by id, for looking up a label or swatch. */
+export const colors = Object.assign({}, ...colorGroups.map((g) => g.colors)) as Record<
+  ColorId,
+  { label: string; css: string }
+>
 
 /** Cutting, gluing and fletching a built set. Demo price for a dozen. */
 export const BUILD_FEE = 25

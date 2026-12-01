@@ -1,5 +1,19 @@
+import { useId } from 'react'
+
 import { OptionGroup } from '@/components/OptionGroup'
+import { Label } from '@/components/ui/label'
 import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectSeparator,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import {
+  colorGroups,
   colors,
   featherCuts,
   fletchLengths,
@@ -8,7 +22,6 @@ import {
   type FeatherCut,
   type FletchType,
 } from '@/data/fletching'
-import { cn } from '@/lib/utils'
 
 export type FletchChoice = {
   type: FletchType
@@ -70,17 +83,23 @@ export function FletchingOptions({
           choices={featherCuts.map((c) => ({ value: c, label: c }))}
         />
       )}
-      <ColorPicker
-        label={`Cock ${word} color (the odd one out)`}
-        value={value.cock}
-        onChange={(v) => onChange({ cock: v })}
-      />
-      <ColorPicker label={`Hen ${word} color (the other two)`} value={value.hen} onChange={(v) => onChange({ hen: v })} />
-      <ColorPicker label="Nock color" value={value.nock} onChange={(v) => onChange({ nock: v })} />
+      <fieldset className="space-y-3">
+        <legend className="font-display text-primary text-lg font-bold">Colors</legend>
+        <p className="text-muted-foreground -mt-1 text-sm">
+          The cock {word} is the odd one out; it points away from the bow so the arrow clears the rest. The two hen{' '}
+          {word}s match. Bright colors are easier to follow in flight and find in the grass.
+        </p>
+        <div className="grid gap-4 sm:grid-cols-3">
+          <ColorPicker label={`Cock ${word}`} value={value.cock} onChange={(v) => onChange({ cock: v })} />
+          <ColorPicker label={`Hen ${word}s`} value={value.hen} onChange={(v) => onChange({ hen: v })} />
+          <ColorPicker label="Nock" value={value.nock} onChange={(v) => onChange({ nock: v })} />
+        </div>
+      </fieldset>
     </div>
   )
 }
 
+/** A dropdown of fletching and nock colors, grouped like a color chart, with a swatch beside each name. */
 export function ColorPicker({
   label,
   value,
@@ -90,29 +109,44 @@ export function ColorPicker({
   value: ColorId
   onChange: (v: ColorId) => void
 }) {
+  const id = useId()
   return (
-    <fieldset>
-      <legend className="text-sm font-semibold">{label}</legend>
-      <div className="mt-2 flex flex-wrap gap-3" role="radiogroup" aria-label={label}>
-        {(Object.keys(colors) as ColorId[]).map((k) => (
-          <button
-            key={k}
-            type="button"
-            role="radio"
-            aria-checked={value === k}
-            aria-label={colors[k].label}
-            title={colors[k].label}
-            onClick={() => onChange(k)}
-            className={cn(
-              'size-11 rounded-full border-2 transition-transform duration-200 hover:scale-110',
-              'focus-visible:ring-ring/50 focus-visible:ring-[3px] focus-visible:outline-none',
-              value === k ? 'border-primary ring-primary ring-2 ring-offset-2' : 'border-border',
-            )}
-            style={{ background: colors[k].css }}
-          />
-        ))}
-      </div>
-    </fieldset>
+    <div className="space-y-1.5">
+      <Label htmlFor={id} className="text-sm font-semibold">
+        {label}
+      </Label>
+      <Select value={value} onValueChange={(v) => onChange(v as ColorId)}>
+        <SelectTrigger id={id} className="h-12 rounded-lg border-2 text-base font-semibold md:text-base">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent className="max-h-80">
+          {colorGroups.map((g, i) => (
+            <SelectGroup key={g.label}>
+              {i > 0 && <SelectSeparator />}
+              <SelectLabel>{g.label}</SelectLabel>
+              {Object.entries(g.colors).map(([k, c]) => (
+                <SelectItem key={k} value={k} className="min-h-11 text-base md:text-sm">
+                  <span className="flex items-center gap-2.5">
+                    <Swatch css={c.css} />
+                    {c.label}
+                  </span>
+                </SelectItem>
+              ))}
+            </SelectGroup>
+          ))}
+        </SelectContent>
+      </Select>
+    </div>
+  )
+}
+
+function Swatch({ css }: { css: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      className="border-foreground/20 inline-block size-5 shrink-0 rounded-full border shadow-inner"
+      style={{ background: css }}
+    />
   )
 }
 

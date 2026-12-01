@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { arrowModels, getArrowModel, sizeLabel, type ArrowModel } from '@/data/arrows'
-import { BUILD_FEE, defaultFletch, fletchLabel, getFletchLength, pointWeights } from '@/data/fletching'
+import { BUILD_FEE, colors, defaultFletch, fletchLabel, getFletchLength, pointWeights } from '@/data/fletching'
 import { formatPrice, getProduct, products } from '@/data/products'
 import { formatInches, loadProfile, parseInches, usesFor } from '@/lib/fit'
 import { usePageTitle } from '@/lib/usePageTitle'
@@ -66,7 +66,7 @@ function ProductPage({ id }: { id: string | undefined }) {
           `cut to ${formatInches(readLength(build.lengthInput) ?? 0)} in`,
           `${build.point} gr points`,
           fletchLabel(build.fletch.type, build.fletch.length, build.fletch.type === 'feathers' ? build.fletch.cut : undefined),
-          `${build.fletch.cock} cock, ${build.fletch.hen} hens, ${build.fletch.nock} nocks`,
+          `${colors[build.fletch.cock].label.toLowerCase()} cock, ${colors[build.fletch.hen].label.toLowerCase()} hens, ${colors[build.fletch.nock].label.toLowerCase()} nocks`,
         ]
       : []
 

@@ -18,6 +18,7 @@ import {
 } from '@/data/arrows'
 import {
   BUILD_FEE,
+  colors,
   defaultFletch,
   fletchLabel,
   getFletchLength,
@@ -262,6 +263,10 @@ export default function ArrowBuilder() {
             <Row
               label="Fletching"
               value={fletchLabel(b.fletch.type, b.fletch.length, b.fletch.type === 'feathers' ? b.fletch.cut : undefined)}
+            />
+            <Row
+              label="Colors"
+              value={`${colors[b.fletch.cock].label} / ${colors[b.fletch.hen].label}, ${colors[b.fletch.nock].label} nock`}
             />
             <Row label="Arrow weight" value={`About ${grains} gr`} />
             <Row label="Price" value={`$${price} for ${b.qty}`} />
