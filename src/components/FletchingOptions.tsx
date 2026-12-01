@@ -89,7 +89,7 @@ export function FletchingOptions({
           The cock {word} is the odd one out; it points away from the bow so the arrow clears the rest. The two hen{' '}
           {word}s match. Bright colors are easier to follow in flight and find in the grass.
         </p>
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="divide-y rounded-lg border">
           <ColorPicker label={`Cock ${word}`} value={value.cock} onChange={(v) => onChange({ cock: v })} />
           <ColorPicker label={`Hen ${word}s`} value={value.hen} onChange={(v) => onChange({ hen: v })} />
           <ColorPicker label="Nock" value={value.nock} onChange={(v) => onChange({ nock: v })} />
@@ -111,12 +111,15 @@ export function ColorPicker({
 }) {
   const id = useId()
   return (
-    <div className="space-y-1.5">
+    <div className="grid gap-1.5 px-3 py-2.5 sm:grid-cols-[8rem_minmax(0,1fr)] sm:items-center sm:gap-3">
       <Label htmlFor={id} className="text-sm font-semibold">
         {label}
       </Label>
       <Select value={value} onValueChange={(v) => onChange(v as ColorId)}>
-        <SelectTrigger id={id} className="h-12 rounded-lg border-2 text-base font-semibold md:text-base">
+        <SelectTrigger
+          id={id}
+          className="h-12 w-full min-w-0 rounded-lg border-2 text-base font-semibold md:text-base [&>span]:min-w-0"
+        >
           <SelectValue />
         </SelectTrigger>
         <SelectContent className="max-h-80">
@@ -126,9 +129,9 @@ export function ColorPicker({
               <SelectLabel>{g.label}</SelectLabel>
               {Object.entries(g.colors).map(([k, c]) => (
                 <SelectItem key={k} value={k} className="min-h-11 text-base md:text-sm">
-                  <span className="flex items-center gap-2.5">
+                  <span className="flex min-w-0 items-center gap-2.5">
                     <Swatch css={c.css} />
-                    {c.label}
+                    <span className="truncate">{c.label}</span>
                   </span>
                 </SelectItem>
               ))}
