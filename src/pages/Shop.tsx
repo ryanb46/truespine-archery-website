@@ -2,8 +2,6 @@ import { useSearchParams } from 'react-router-dom'
 import { Info } from 'lucide-react'
 
 import { ProductCard } from '@/components/ProductCard'
-import { StockPhoto } from '@/components/StockPhoto'
-import { photos } from '@/data/photos'
 import { products, shopSections } from '@/data/products'
 import { usePageTitle } from '@/lib/usePageTitle'
 import { cn } from '@/lib/utils'
@@ -27,7 +25,11 @@ export default function Shop() {
           </p>
         </div>
         <div className="aspect-[16/10] overflow-hidden rounded-xl border shadow-sm">
-          <StockPhoto photo={photos.compoundWall} sizes="(min-width: 768px) 40vw, 100vw" credit eager />
+          <img
+            src={`${import.meta.env.BASE_URL}shop-hero.jpg`}
+            alt="An archer checking his anchor between ends at an indoor tournament, compound bows on stands beside him"
+            className="bg-secondary h-full w-full object-cover object-[40%_center]"
+          />
         </div>
       </div>
 
