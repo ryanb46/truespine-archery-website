@@ -1,7 +1,6 @@
 import { Link } from 'react-router-dom'
 import { ArrowRight, Gauge, PackageCheck, RotateCw, ShieldCheck, Ruler, Wrench, Video } from 'lucide-react'
 
-import { HeroArt } from '@/components/HeroArt'
 import { StockPhoto } from '@/components/StockPhoto'
 import { ProductCard } from '@/components/ProductCard'
 import { SignupForm } from '@/components/SignupForm'
@@ -37,6 +36,9 @@ const steps = [
   },
 ]
 
+/** Files in public/ are served from the site's base path. The hero photo is public/hero-archers.jpg. */
+const base = import.meta.env.BASE_URL
+
 const trust = [
   { icon: RotateCw, label: 'Every arrow spin-tested' },
   { icon: ShieldCheck, label: '30-day fit guarantee' },
@@ -49,17 +51,37 @@ export default function Home() {
 
   return (
     <>
-      {/* Hero */}
-      <section className="relative overflow-hidden">
-        <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-14 sm:px-6 md:grid-cols-[1.15fr_1fr] md:py-20">
-          <div className="space-y-6">
-            <p className="text-highlight text-sm font-bold tracking-widest uppercase">
-              Your online pro shop
-            </p>
-            <h1 className="text-primary text-4xl leading-[1.05] font-extrabold sm:text-5xl lg:text-6xl">
+      {/* Hero: a full-width photo behind the headline, darkened on the left so the text stays readable. */}
+      <section className="bg-primary relative isolate overflow-hidden">
+        <div className="absolute inset-0 -z-10">
+          <img
+            src={`${base}hero-archers.jpg`}
+            srcSet={`${base}hero-archers-960.jpg 960w, ${base}hero-archers.jpg 2000w`}
+            sizes="100vw"
+            alt="A line of compound archers at full draw on an indoor range"
+            loading="eager"
+            fetchPriority="high"
+            className="h-full w-full object-cover object-[70%_center]"
+          />
+          <div
+            aria-hidden="true"
+            className="from-primary/90 via-primary/55 pointer-events-none to-transparent absolute inset-0 bg-gradient-to-r"
+          />
+          <div
+            aria-hidden="true"
+            className="from-primary/70 pointer-events-none absolute inset-0 bg-gradient-to-t to-transparent to-35%"
+          />
+        </div>
+        <p className="absolute right-2 bottom-2 rounded bg-black/55 px-2 py-0.5 text-[11px] text-white">
+          Photo supplied by TrueSpine Archery
+        </p>
+        <div className="mx-auto flex min-h-[32rem] max-w-6xl items-center px-4 py-16 sm:px-6 md:min-h-[38rem] md:py-24">
+          <div className="max-w-2xl space-y-6">
+            <p className="text-accent text-sm font-bold tracking-widest uppercase">Your online pro shop</p>
+            <h1 className="text-4xl leading-[1.05] font-extrabold text-white sm:text-5xl lg:text-6xl">
               Arrows fitted to you, not a generic box.
             </h1>
-            <p className="text-muted-foreground max-w-xl text-lg">
+            <p className="max-w-xl text-lg text-white/85">
               The right arrow depends on your draw length, draw weight and bow. TrueSpine does the
               spine math for you, then builds and spin-tests every arrow in our workshop.
             </p>
@@ -69,13 +91,15 @@ export default function Home() {
                   Take the TrueFit Quiz <ArrowRight />
                 </Link>
               </Button>
-              <Button asChild size="lg" variant="outline">
+              <Button
+                asChild
+                size="lg"
+                variant="outline"
+                className="border-white/70 bg-transparent text-white hover:bg-white hover:text-primary"
+              >
                 <Link to="/builder">Open the Arrow Builder</Link>
               </Button>
             </div>
-          </div>
-          <div className="mx-auto w-full max-w-sm md:max-w-md">
-            <HeroArt />
           </div>
         </div>
       </section>
