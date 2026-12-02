@@ -395,6 +395,21 @@ function Results({ profile, hadBow, onRestart }: { profile: FitProfile; hadBow: 
 
   return (
     <section className="mx-auto max-w-5xl px-4 py-12 sm:px-6 md:py-16">
+      {/* A small celebration: an arrow flies into the gold, then the fit summary. */}
+      <div
+        role="status"
+        className="bg-primary text-primary-foreground animate-in fade-in zoom-in-95 mb-10 flex flex-col items-center gap-5 rounded-2xl p-6 text-center shadow-lg duration-500 sm:flex-row sm:p-8 sm:text-left"
+      >
+        <BullseyeHit />
+        <div>
+          <p className="text-accent text-sm font-bold tracking-widest uppercase">Bullseye</p>
+          <p className="font-display mt-1 text-3xl font-extrabold text-white sm:text-4xl">Your fit is ready!</p>
+          <p className="mt-2 text-white/80">
+            {profile.spine} spine · {formatInches(profile.arrowLength)} in arrows · {profile.drawWeight} lb{' '}
+            {bowLabels[profile.bow].toLowerCase()} · {profile.pointWeight} gr points
+          </p>
+        </div>
+      </div>
       <p className="text-highlight text-sm font-bold tracking-widest uppercase">Your TrueFit results</p>
       <h1 className="text-primary mt-2 text-3xl font-extrabold sm:text-4xl">
         {hadBow ? `Your ${bowLabels[profile.bow].toLowerCase()} fit` : `We recommend a ${bowLabels[profile.bow].toLowerCase()}`}
@@ -434,7 +449,7 @@ function Results({ profile, hadBow, onRestart }: { profile: FitProfile; hadBow: 
       <p className="text-muted-foreground mt-2 max-w-2xl">
         Sized the way Easton's charts work, for a {profile.drawWeight} lb {bowLabels[profile.bow].toLowerCase()},{' '}
         {formatInches(profile.arrowLength)} in arrows{profile.venue ? `, ${venueLabels[profile.venue]}` : ''}
-        {profile.level ? ` and ${profile.level === 'beginner' ? 'a newer archer' : `an ${profile.level} archer`}` : ''}.
+        {profile.level ? ` and ${profile.level === 'beginner' ? 'a newer archer' : `an ${profile.level} archer`}` : ''}.{' '}
         {profile.pointChosen
           ? `Every arrow is sized for your ${profile.pointWeight} gr points. Click one to pick your fletching.`
           : 'Fat indoor shafts are sized for the heavy points they shoot. Click an arrow to pick your fletching.'}
@@ -448,6 +463,25 @@ function Results({ profile, hadBow, onRestart }: { profile: FitProfile; hadBow: 
         ))}
       </div>
     </section>
+  )
+}
+
+/** A 10-ring target in the official colors with an arrow that flies into the gold. */
+function BullseyeHit() {
+  const rings = ['--target-white', '--target-black', '--target-blue', '--target-red', '--target-gold']
+  return (
+    <svg viewBox="0 0 120 120" className="size-28 shrink-0" aria-hidden="true">
+      <g className="animate-target-wobble origin-center [animation-delay:0.55s]">
+        {rings.map((r, i) => (
+          <circle key={r} cx="60" cy="60" r={56 - i * 11} fill={`var(${r})`} stroke="#0f1b2d" strokeWidth="0.8" />
+        ))}
+        <circle cx="60" cy="60" r="2.5" fill="#0f1b2d" />
+      </g>
+      <g className="animate-arrow-in">
+        <line x1="60" y1="60" x2="112" y2="8" stroke="#f5f7fa" strokeWidth="3" strokeLinecap="round" />
+        <path d="M104 6 l10 -4 l-4 10 z M98 12 l12 -6 l-6 12 z" fill="var(--target-gold)" stroke="#0f1b2d" strokeWidth="0.6" />
+      </g>
+    </svg>
   )
 }
 

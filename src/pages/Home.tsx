@@ -49,6 +49,24 @@ const steps: {
 /** Files in public/ are served from the site's base path. The hero photo is public/hero-archers.jpg. */
 const base = import.meta.env.BASE_URL
 
+const fitStats = [
+  {
+    value: '25+',
+    label: 'Real arrows, spine-matched',
+    note: 'Easton and Carbon Express models, sized from your draw weight, length and point weight.',
+  },
+  {
+    value: '¼"',
+    label: 'Cut to the quarter inch',
+    note: 'Arrows cut to your draw length, so they clear the rest and fly straight.',
+  },
+  {
+    value: '100%',
+    label: 'Spin-tested',
+    note: 'Every arrow is spun and checked for wobble by hand before it ships.',
+  },
+]
+
 const trust = [
   { icon: RotateCw, label: 'Every arrow spin-tested' },
   { icon: ShieldCheck, label: '30-day fit guarantee' },
@@ -205,6 +223,35 @@ export default function Home() {
             </li>
           ))}
         </ol>
+      </section>
+
+      {/* Why fit matters: three numbers that show the value at a glance. */}
+      <section className="bg-primary text-primary-foreground">
+        <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 md:py-20">
+          <div className="max-w-2xl">
+            <p className="text-accent text-sm font-bold tracking-widest uppercase">Why fit matters</p>
+            <h2 className="mt-2 text-3xl font-extrabold text-white sm:text-4xl">
+              The wrong arrow misses, even with perfect form.
+            </h2>
+            <p className="mt-3 text-lg text-white/80">
+              An arrow that's too stiff or too weak for your bow bends the wrong way and flies off to the side. Most
+              starter arrows come in one size. Ours are built for you.
+            </p>
+          </div>
+          <dl className="mt-10 grid gap-6 sm:grid-cols-3">
+            {fitStats.map((s) => (
+              <div
+                key={s.label}
+                className="rounded-xl border border-white/15 bg-white/5 p-6 transition-colors duration-300 hover:border-[var(--target-gold)] hover:bg-white/10"
+              >
+                <dt className="sr-only">{s.label}</dt>
+                <dd className="font-display text-accent text-5xl font-extrabold">{s.value}</dd>
+                <dd className="mt-2 text-lg font-bold text-white">{s.label}</dd>
+                <dd className="mt-1 text-sm text-white/75">{s.note}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
       </section>
 
       {/* Product preview */}
