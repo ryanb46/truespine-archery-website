@@ -38,7 +38,7 @@ export const photos = {
     'An archer pulling arrows from an indoor target',
     'How it works, About page',
   ),
-  compoundWall: pexels(6620428, 'Mikhail Nilov', 'Compound bows hanging on a pro shop wall', 'About page, Shop page'),
+  compoundWall: pexels(6620428, 'Mikhail Nilov', 'Compound bows hanging on a pro shop wall', 'About page'),
   recurveRack: unsplash(
     'photo-1709568859007-7a2960ac8629',
     'PisCgMyjAko',
