@@ -395,16 +395,24 @@ function Results({ profile, hadBow, onRestart }: { profile: FitProfile; hadBow: 
 
   return (
     <section className="mx-auto max-w-5xl px-4 py-12 sm:px-6 md:py-16">
-      {/* A small celebration: an arrow flies into the gold, then the fit summary. */}
+      {/* A small celebration: a tournament photo behind the fit summary, faded to navy so the text stays readable. */}
       <div
         role="status"
-        className="bg-primary text-primary-foreground animate-in fade-in zoom-in-95 mb-10 flex flex-col items-center gap-5 rounded-2xl p-6 text-center shadow-lg duration-500 sm:flex-row sm:p-8 sm:text-left"
+        className="bg-primary animate-in fade-in zoom-in-95 relative isolate mb-10 overflow-hidden rounded-2xl shadow-lg duration-500"
       >
-        <BullseyeHit />
-        <div>
+        <img
+          src={`${import.meta.env.BASE_URL}results-banner.jpg`}
+          alt=""
+          className="absolute inset-0 -z-10 h-full w-full object-cover object-[70%_center]"
+        />
+        <div
+          aria-hidden="true"
+          className="from-primary via-primary/80 to-primary/25 absolute inset-0 -z-10 bg-gradient-to-r"
+        />
+        <div className="px-6 py-10 sm:px-10 sm:py-14">
           <p className="text-accent text-sm font-bold tracking-widest uppercase">Bullseye</p>
-          <p className="font-display mt-1 text-3xl font-extrabold text-white sm:text-4xl">Your fit is ready!</p>
-          <p className="mt-2 text-white/80">
+          <p className="font-display mt-1 text-3xl font-extrabold text-white sm:text-5xl">Your fit is ready!</p>
+          <p className="mt-3 max-w-xl text-white/85 sm:text-lg">
             {profile.spine} spine · {formatInches(profile.arrowLength)} in arrows · {profile.drawWeight} lb{' '}
             {bowLabels[profile.bow].toLowerCase()} · {profile.pointWeight} gr points
           </p>
@@ -463,25 +471,6 @@ function Results({ profile, hadBow, onRestart }: { profile: FitProfile; hadBow: 
         ))}
       </div>
     </section>
-  )
-}
-
-/** A 10-ring target in the official colors with an arrow that flies into the gold. */
-function BullseyeHit() {
-  const rings = ['--target-white', '--target-black', '--target-blue', '--target-red', '--target-gold']
-  return (
-    <svg viewBox="0 0 120 120" className="size-28 shrink-0" aria-hidden="true">
-      <g className="animate-target-wobble origin-center [animation-delay:0.55s]">
-        {rings.map((r, i) => (
-          <circle key={r} cx="60" cy="60" r={56 - i * 11} fill={`var(${r})`} stroke="#0f1b2d" strokeWidth="0.8" />
-        ))}
-        <circle cx="60" cy="60" r="2.5" fill="#0f1b2d" />
-      </g>
-      <g className="animate-arrow-in">
-        <line x1="60" y1="60" x2="112" y2="8" stroke="#f5f7fa" strokeWidth="3" strokeLinecap="round" />
-        <path d="M104 6 l10 -4 l-4 10 z M98 12 l12 -6 l-6 12 z" fill="var(--target-gold)" stroke="#0f1b2d" strokeWidth="0.6" />
-      </g>
-    </svg>
   )
 }
 
