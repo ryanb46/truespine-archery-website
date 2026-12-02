@@ -26,12 +26,11 @@ function unsplash(file: string, slug: string, photographer: string, alt: string,
 }
 
 export const photos = {
-  coachKid: pexels(6655698, 'RDNE Stock project', 'A coach helping a young archer draw a compound bow', 'How it works'),
   recurveParts: pexels(
     6620411,
     'Mikhail Nilov',
     'A takedown recurve riser, limbs and carbon arrows laid out on a bench',
-    'How it works, beginner bundle',
+    'Beginner bundle',
   ),
   pullingArrows: pexels(
     6620337,

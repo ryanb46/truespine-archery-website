@@ -8,11 +8,21 @@ import { Button } from '@/components/ui/button'
 import { photos, type PhotoId } from '@/data/photos'
 import { products } from '@/data/products'
 import { usePageTitle } from '@/lib/usePageTitle'
+import { cn } from '@/lib/utils'
 
-const steps = [
+/** Steps with an `image` use a photo from public/; the others use a stock photo from src/data/photos.ts. */
+const steps: {
+  icon: typeof Ruler
+  image?: { src: string; alt: string; position?: string }
+  photo?: PhotoId
+  title: string
+  to: string
+  cta: string
+  body: string
+}[] = [
   {
     icon: Ruler,
-    photo: 'coachKid' as PhotoId,
+    image: { src: 'step-quiz.jpg', position: 'object-top', alt: 'An archer pointing to her arrow in the center of an indoor target' },
     title: 'Take the TrueFit Quiz',
     to: '/quiz',
     cta: 'Start the quiz',
@@ -20,7 +30,7 @@ const steps = [
   },
   {
     icon: Gauge,
-    photo: 'recurveParts' as PhotoId,
+    image: { src: 'step-build.jpg', alt: 'A smiling archer giving a thumbs up at an indoor tournament' },
     title: 'Build your arrows',
     to: '/builder',
     cta: 'Open the Arrow Builder',
@@ -149,7 +159,7 @@ export default function Home() {
           </p>
         </div>
         <ol className="grid gap-6 md:grid-cols-3">
-          {steps.map(({ icon: Icon, photo, title, body, to, cta }, i) => (
+          {steps.map(({ icon: Icon, image, photo, title, body, to, cta }, i) => (
             <li key={title}>
               <Link
                 to={to}
@@ -157,11 +167,26 @@ export default function Home() {
               >
                 <div className="group hover-lift bg-card relative h-full overflow-hidden rounded-xl border shadow-sm">
                   <div className="aspect-[16/9] overflow-hidden">
-                    <StockPhoto
-                      photo={photos[photo]}
-                      sizes="(min-width: 768px) 33vw, 100vw"
-                      imgClassName="transition-transform duration-500 group-hover:scale-105"
-                    />
+                    {image ? (
+                      <img
+                        src={`${base}${image.src}`}
+                        alt={image.alt}
+                        loading="lazy"
+                        decoding="async"
+                        className={cn(
+                          'bg-secondary h-full w-full object-cover transition-transform duration-500 group-hover:scale-105',
+                          image.position,
+                        )}
+                      />
+                    ) : (
+                      photo && (
+                        <StockPhoto
+                          photo={photos[photo]}
+                          sizes="(min-width: 768px) 33vw, 100vw"
+                          imgClassName="transition-transform duration-500 group-hover:scale-105"
+                        />
+                      )
+                    )}
                   </div>
                   <div className="p-6">
                   <span className="bg-secondary text-primary group-hover:bg-accent mb-4 inline-flex size-12 items-center justify-center rounded-full transition-colors duration-300">
