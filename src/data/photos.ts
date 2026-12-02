@@ -102,7 +102,7 @@ export const photos = {
     6669341,
     'RDNE Stock project',
     'An archer at full draw on a compound bow with a release aid',
-    'Hunting arrows',
+    'Home page, hunting arrows',
   ),
   recurveFlatLay: pexels(
     6620412,
