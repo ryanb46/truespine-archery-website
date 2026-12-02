@@ -12,7 +12,8 @@ export default function Credits() {
       <h1 className="text-primary mt-2 text-4xl font-extrabold sm:text-5xl">Photo credits</h1>
       <p className="text-muted-foreground mt-3 max-w-2xl text-lg">
         The photos on this site are free stock photos from Pexels and Unsplash, used under their free licenses.
-        They show similar gear, not the exact products we list. Thank you to these photographers.
+        They show similar gear, not the exact products we list. Thank you to these photographers. The Home page photo of
+        archers on the shooting line was supplied by TrueSpine Archery.
       </p>
       <ul className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {Object.values(photos).map((p) => (

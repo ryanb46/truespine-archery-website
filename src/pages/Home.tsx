@@ -36,8 +36,8 @@ const steps = [
   },
 ]
 
-/** The photo behind the hero. Swap it for any photo in src/data/photos.ts. */
-const heroPhoto: PhotoId = 'compoundRelease'
+/** Files in public/ are served from the site's base path. The hero photo is public/hero-archers.jpg. */
+const base = import.meta.env.BASE_URL
 
 const trust = [
   { icon: RotateCw, label: 'Every arrow spin-tested' },
@@ -54,12 +54,14 @@ export default function Home() {
       {/* Hero: a full-width photo behind the headline, darkened on the left so the text stays readable. */}
       <section className="bg-primary relative isolate overflow-hidden">
         <div className="absolute inset-0 -z-10">
-          <StockPhoto
-            photo={photos[heroPhoto]}
+          <img
+            src={`${base}hero-archers.jpg`}
+            srcSet={`${base}hero-archers-960.jpg 960w, ${base}hero-archers.jpg 2000w`}
             sizes="100vw"
-            eager
-            credit
-            imgClassName="object-[70%_center]"
+            alt="A line of compound archers at full draw on an indoor range"
+            loading="eager"
+            fetchPriority="high"
+            className="h-full w-full object-cover object-[70%_center]"
           />
           <div
             aria-hidden="true"
@@ -70,6 +72,9 @@ export default function Home() {
             className="from-primary/70 pointer-events-none absolute inset-0 bg-gradient-to-t to-transparent to-35%"
           />
         </div>
+        <p className="absolute right-2 bottom-2 rounded bg-black/55 px-2 py-0.5 text-[11px] text-white">
+          Photo supplied by TrueSpine Archery
+        </p>
         <div className="mx-auto flex min-h-[32rem] max-w-6xl items-center px-4 py-16 sm:px-6 md:min-h-[38rem] md:py-24">
           <div className="max-w-2xl space-y-6">
             <p className="text-accent text-sm font-bold tracking-widest uppercase">Your online pro shop</p>
