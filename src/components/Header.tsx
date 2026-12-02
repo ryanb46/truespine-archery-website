@@ -9,8 +9,7 @@ import { cn } from '@/lib/utils'
 const navLinks = [
   { to: '/shop', label: 'Shop' },
   { to: '/builder', label: 'Arrow Builder' },
-  { to: '/learn', label: 'Learn' },
-  { to: '/clubs', label: 'Clubs & schools' },
+  // Learn and Clubs & schools are hidden until their pages are written (the routes still work).
   { to: '/about', label: 'About' },
 ]
 

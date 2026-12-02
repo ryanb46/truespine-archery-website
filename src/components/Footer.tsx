@@ -28,7 +28,6 @@ export function Footer() {
             <li><Link className="inline-block transition-all duration-200 hover:translate-x-1 hover:text-accent" to="/quiz">TrueFit Quiz</Link></li>
             <li><Link className="inline-block transition-all duration-200 hover:translate-x-1 hover:text-accent" to="/builder">Arrow Builder</Link></li>
             <li><Link className="inline-block transition-all duration-200 hover:translate-x-1 hover:text-accent" to="/shop">Shop</Link></li>
-            <li><Link className="inline-block transition-all duration-200 hover:translate-x-1 hover:text-accent" to="/clubs">Clubs & schools</Link></li>
           </ul>
         </div>
 
@@ -36,7 +35,6 @@ export function Footer() {
           <h2 className="mb-3 text-sm font-semibold tracking-wide uppercase">Company</h2>
           <ul className="text-primary-foreground/80 space-y-2 text-sm">
             <li><Link className="inline-block transition-all duration-200 hover:translate-x-1 hover:text-accent" to="/about">About</Link></li>
-            <li><Link className="inline-block transition-all duration-200 hover:translate-x-1 hover:text-accent" to="/learn">Learn</Link></li>
             <li><Link className="inline-block transition-all duration-200 hover:translate-x-1 hover:text-accent" to="/privacy">Privacy policy</Link></li>
             <li><Link className="inline-block transition-all duration-200 hover:translate-x-1 hover:text-accent" to="/credits">Photo credits</Link></li>
             <li><a className="inline-block transition-all duration-200 hover:translate-x-1 hover:text-accent" href="mailto:hello@truespinearchery.com">Contact</a></li>
